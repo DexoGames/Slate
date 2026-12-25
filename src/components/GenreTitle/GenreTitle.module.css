@@ -4,7 +4,6 @@
 .title {
     font-family: var(--font-display);
     display: inline-block;
-    transform-origin: left center;
     /* the display faces have tall ascenders/swashes; give glyphs vertical room
        so they never clip against small text sitting directly above/below (§13) */
     line-height: 1.18;

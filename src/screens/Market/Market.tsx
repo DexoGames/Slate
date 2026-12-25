@@ -94,7 +94,7 @@ export function Market({
             key={s.id}
             script={s}
             affordable={canAfford(game, s.askingPrice)}
-            allIn={scriptAllIn(game, s.genre, s.askingPrice)}
+            allIn={scriptAllIn(s.genre, s.askingPrice)}
             hot={s.buzz >= 70}
             trend={
               s.genre === game.trends.hot || s.subGenre === game.trends.hot

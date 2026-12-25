@@ -1,4 +1,4 @@
-import { schedulePressure } from "./schedule";
+import { isUnhurried, schedulePressure } from "./schedule";
 import { GENRE_NORMS, TUNING } from "./tuning";
 import type { Director, Film } from "./types";
 import { clamp, normal, type Rng } from "./rng";
@@ -167,7 +167,7 @@ export function rollShoot(
     film.castChemistry * s.chemWeight +
     (passionAvg - s.passionPivot) * s.passionWeight +
     (director.craft - s.craftPivot) * s.craftWeight +
-    (film.shootingDays >= GENRE_NORMS[film.genre].days * TUNING.schedule.unhurriedAt ? s.unhurriedBonus : 0) -
+    (isUnhurried(film) ? s.unhurriedBonus : 0) -
     pressure * s.crunchPenalty;
   const axis = (scale: number) =>
     Math.max(

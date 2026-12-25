@@ -15,7 +15,6 @@ import { ReleaseNight } from "./screens/ReleaseNight/ReleaseNight";
 import { Title } from "./screens/Title/Title";
 import { Vault } from "./screens/Vault/Vault";
 import { YearEnd } from "./screens/YearEnd/YearEnd";
-import { clearGame } from "./state/persistence";
 import { useGame } from "./state/useGame";
 import styles from "./App.module.css";
 
@@ -54,7 +53,6 @@ export function App() {
         hasSave={!!game && !game.gameOver}
         onContinue={() => setOnTitle(false)}
         onNew={(seed: number, mode: GameMode) => {
-          clearGame();
           dispatch({ type: "NEW_GAME", seed, mode });
           setView({ kind: "dashboard" });
           setOnTitle(false);

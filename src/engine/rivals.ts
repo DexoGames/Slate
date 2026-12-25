@@ -91,7 +91,7 @@ export function tickRivals(
                 : `${rival.name.toUpperCase()} EATS $${Math.abs(Math.round(profit))}M ON “${f.title.toUpperCase()}”`,
         });
       }
-      return { ...f, released: true, crowdScore, criticScore, profit };
+      return { ...f, released: true, criticScore };
     });
 
     // prune old releases so saves stay lean

@@ -32,8 +32,8 @@
     }
 }
 
-/* a BOMB lands hard */
-.shake {
+/* a BOMB lands hard; .stamp is declared later, so this has to outrank it */
+.stamp.shake {
     animation:
         stamp 0.35s cubic-bezier(0.2, 2.4, 0.4, 1) both,
         shake 0.5s ease 0.35s;
@@ -43,23 +43,23 @@
 
     10%,
     90% {
-        transform: translateX(-2px) rotate(-3deg);
+        transform: translateX(-2px);
     }
 
     20%,
     80% {
-        transform: translateX(4px) rotate(-3deg);
+        transform: translateX(4px);
     }
 
     30%,
     50%,
     70% {
-        transform: translateX(-7px) rotate(-3deg);
+        transform: translateX(-7px);
     }
 
     40%,
     60% {
-        transform: translateX(7px) rotate(-3deg);
+        transform: translateX(7px);
     }
 }
 
@@ -108,19 +108,6 @@
     100% {
         transform: translateY(105vh) rotate(540deg);
         opacity: 0.5;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-
-    .lightsDown,
-    .shake,
-    .confettiPiece {
-        animation: none;
-    }
-
-    .lightsDown {
-        display: none;
     }
 }
 

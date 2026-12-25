@@ -1,3 +1,4 @@
+import { releasedFilms } from "./score";
 import { TUNING } from "./tuning";
 import type { Film, FranchiseIP, GameState, Genre, Posture } from "./types";
 import { clamp } from "./rng";
@@ -28,22 +29,15 @@ export function computeHype(
   return Math.round(clamp(base));
 }
 
-/** the score the crowd holds a film this loud to */
-export function hypeExpectation(hype: number): number {
-  const t = TUNING.hype;
-  return t.expectationBase + hype / t.expectationDiv;
-}
-
 // ---------------------------------------------------------------------------
 // Studio brand: what the town thinks you're FOR, from your recent releases.
 
 export interface Brand {
   genre: Genre | null;
   label: string;
-  share: number;
 }
 
-const BRAND_NAMES: Partial<Record<Genre, string>> = {
+const BRAND_NAMES: Record<Genre, string> = {
   horror: "THE HORROR HOUSE",
   drama: "THE PRESTIGE SHOP",
   action: "THE THRILL FACTORY",
@@ -59,11 +53,8 @@ const BRAND_NAMES: Partial<Record<Genre, string>> = {
 
 export function studioBrand(state: GameState): Brand {
   const t = TUNING.brand;
-  const recent = state.studio.filmIds
-    .map((id) => state.films[id])
-    .filter((f): f is Film => !!f && f.stage === "released")
-    .slice(-t.window);
-  if (recent.length < 3) return { genre: null, label: "NO BRAND YET", share: 0 };
+  const recent = releasedFilms(state).slice(-t.window);
+  if (recent.length < 3) return { genre: null, label: "NO BRAND YET" };
   const counts = new Map<Genre, number>();
   for (const f of recent) counts.set(f.genre, (counts.get(f.genre) ?? 0) + 1);
   let best: Genre | null = null;
@@ -75,8 +66,8 @@ export function studioBrand(state: GameState): Brand {
     }
   }
   const share = bestN / recent.length;
-  if (!best || share < t.threshold) return { genre: null, label: "FOUR-QUADRANT FACTORY", share };
-  return { genre: best, label: BRAND_NAMES[best] ?? "THE SPECIALISTS", share };
+  if (!best || share < t.threshold) return { genre: null, label: "FOUR-QUADRANT FACTORY" };
+  return { genre: best, label: BRAND_NAMES[best] };
 }
 
 /** opening/critic adjustments for releasing in- or off-brand */

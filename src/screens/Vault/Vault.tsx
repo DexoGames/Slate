@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { Panel, SectionTitle } from "../../components/Bits/Bits";
+import { Panel, SectionTitle, StatBar } from "../../components/Bits/Bits";
 import { Button } from "../../components/Button/Button";
 import { GenreTitle } from "../../components/GenreTitle/GenreTitle";
 import { VisionMeter } from "../../components/VisionMeter/VisionMeter";
+import { canAfford } from "../../engine/economy";
 import { legacyTierLabel } from "../../engine/legacy";
 import { VERDICT_LABELS } from "../../engine/release";
 import { BUDGET_CLASS_LABELS, budgetClass } from "../../engine/schedule";
+import { releasedFilms } from "../../engine/score";
 import { GENRE_LABELS, TUNING } from "../../engine/tuning";
 import type { Film, GameState } from "../../engine/types";
 import { filmVision } from "../../engine/vision";
@@ -25,10 +27,7 @@ export function Vault({
   onDevelopSequel: (franchiseId: string) => void;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
-  const released = game.studio.filmIds
-    .map((id) => game.films[id])
-    .filter((f): f is Film => !!f && f.stage === "released")
-    .reverse();
+  const released = releasedFilms(game).reverse();
 
   const open = openId ? game.films[openId] : null;
 
@@ -52,13 +51,13 @@ export function Vault({
                 <span className={styles.ipMeta}>
                   {ip.kind === "original-hit" ? `${ip.instalments.length} film${ip.instalments.length === 1 ? "" : "s"}` : ip.kind}
                 </span>
-                <IpBar label="AWARENESS" value={ip.awareness} color="var(--stat-money)" />
-                <IpBar label="EXPECTATION" value={ip.expectation} color="var(--stat-crowd)" />
-                <IpBar label="FATIGUE" value={ip.fatigue} color="var(--danger)" />
+                <StatBar label="AWARENESS" value={ip.awareness} color="var(--stat-money)" />
+                <StatBar label="EXPECTATION" value={ip.expectation} color="var(--stat-crowd)" />
+                <StatBar label="FATIGUE" value={ip.fatigue} color="var(--danger)" />
                 <Button
                   variant="spendMinor"
                   onClick={() => onDevelopSequel(ip.id)}
-                  disabled={game.studio.cash < TUNING.franchise.sequelScriptCost - 25}
+                  disabled={!canAfford(game, TUNING.franchise.sequelScriptCost)}
                 >
                   DEVELOP INSTALMENT · {fmtMoney(TUNING.franchise.sequelScriptCost)}
                 </Button>
@@ -107,18 +106,6 @@ export function Vault({
         })}
       </div>
       {open && <PostMortem film={open} year={game.clock.year} onClose={() => setOpenId(null)} />}
-    </div>
-  );
-}
-
-function IpBar({ label, value, color }: { label: string; value: number; color: string }) {
-  return (
-    <div className={styles.ipBar}>
-      <span>{label}</span>
-      <div className={styles.ipTrack}>
-        <div style={{ width: `${value}%`, background: color }} />
-      </div>
-      <b>{Math.round(value)}</b>
     </div>
   );
 }

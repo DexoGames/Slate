@@ -13,7 +13,6 @@ export interface Reputation {
   visionEst: number;
   /** half-width of the uncertainty band shown in the UI */
   band: number;
-  familiarity: number;
 }
 
 function fromTrackRecord(d: Director): { craft: number; vision: number } {
@@ -61,7 +60,6 @@ export function reputationOf(state: GameState, d: Director): Reputation {
     craftEst: blend(pub.craft, d.craft),
     visionEst: blend(pub.vision, d.vision),
     band: Math.max(2, Math.round(bandFromExperience(d.experience) * (1 - fam))),
-    familiarity: fam,
   };
 }
 
@@ -108,13 +106,9 @@ function actorKnownness(
   );
 }
 
-export function actorKnowledge(state: GameState, actor: Actor): number {
-  return actorKnownness(state, actor.id, actor.experience, actor.fame);
-}
-
 export function actorReputationOf(state: GameState, actor: Actor): ActorReputation {
   const fam = state.studio.familiarity[actor.id] ?? 0;
-  const k = actorKnowledge(state, actor);
+  const k = actorKnownness(state, actor.id, actor.experience, actor.fame);
   const est = (truth: number) => Math.round(truth * k + TUNING.perceptionActorAnchor * (1 - k));
   return {
     craftEst: est(actor.craft),

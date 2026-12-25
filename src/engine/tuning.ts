@@ -42,7 +42,6 @@ export const TUNING = {
   vpFocusMarketing: -5,
   vpStreamingDump: -6,
   vpFinalCutHonoured: 5,
-  vpPassionBuffer: 10,
   /** the hard gate: below this at release, Legacy is 0 forever */
   vpEligibleAt: 50,
 
@@ -219,8 +218,6 @@ export const TUNING = {
   /** how far the industry's read on an unknown is pulled toward the default */
   perceptionAnchor: 55,
   perceptionAnchorWeight: 0.4,
-  /** reputation-band half-width at familiarity 0, shrinking to ~2 at 1 */
-  perceptionBandWidth: 14,
   /**
    * Experience is the scouting-confidence axis (§2). A veteran's hidden stats
    * are publicly legible (perceptionExpKnow → how much of the truth shows) and
@@ -240,8 +237,7 @@ export const TUNING = {
 
   // ------------------------------------------------------------- people market
   marketSize: { directors: 14, writers: 10, actors: 22, scripts: 8 },
-  poolSize: { directors: 40, writers: 30, actors: 60 },
-  newPerYear: { directors: 2, writers: 2, actors: 5, scripts: 10 },
+  newPerYear: { directors: 2, writers: 2, actors: 5 },
   highBothActorRate: 0.04,
   highBothSalaryMult: 1.5, // the convex star premium (§3) does the heavy lifting now
   heatDecay: 0.75, // per year multiplier
@@ -404,7 +400,6 @@ export const TUNING = {
     entryCost: 0.5,
     goldenCritic: 8,
     goldenHype: 25,
-    goldenPrestige: 5,
     divisiveHype: 15,
     divisiveDivisive: 15,
     divisiveCrowd: -5,
@@ -415,9 +410,8 @@ export const TUNING = {
     /** multi-film deal: locked salary, this discount per completed film */
     filmCount: 2,
     signingDiscount: 0.9, // they trade rate for security
-    troupeEBonus: 2, // familiarity > threshold → the set just works
     troupeFamiliarity: 0.6,
-    /** unsigned hot talent gets bid up at year-end */
+    /** hot talent gets bid up at year-end; contracts keep their old rate */
     poachChance: 0.18,
     poachHeatMin: 22,
     poachSalaryMult: 1.5,
@@ -433,7 +427,6 @@ export const TUNING = {
   brand: {
     window: 6, // releases considered
     threshold: 0.5, // share of window in one genre → named brand
-    inBrandMarketing: 0.85, // P&A goes further where you're known
     inBrandOpening: 1.08,
     offBrandOpening: 0.92,
     offBrandCritic: 4, // novelty
@@ -458,9 +451,7 @@ export const TUNING = {
   repRollingWindow: 6,
 
   // ------------------------------------------------------------- awards
-  awardCampaignMax: 5, // $M
   awardWinLegacyPoints: 2,
-  awardStreamingBonus: 1.08,
 
   // ------------------------------------------------------------- campaign
   campaignYears: 10, // the ten-year campaign (§8); endless mode is the sandbox

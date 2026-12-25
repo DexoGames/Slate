@@ -1,4 +1,5 @@
-import type { Film, GameState } from "../engine/types";
+import { releasedFilms } from "../engine/score";
+import type { GameState } from "../engine/types";
 
 /**
  * Preset short runs. `apply` tweaks a freshly created GameState; `won` is
@@ -15,12 +16,6 @@ export interface Scenario {
   won: (state: GameState) => boolean;
   winText: string;
   loseText: string;
-}
-
-function releasedFilms(state: GameState): Film[] {
-  return state.studio.filmIds
-    .map((id) => state.films[id])
-    .filter((f): f is Film => !!f && f.stage === "released" && !!f.result);
 }
 
 export const SCENARIOS: Scenario[] = [

@@ -27,11 +27,11 @@ export function createMarket(rng: Rng, ids: { counter: number }): Market {
   return { directors, writers, actors, scripts, ips: [generateIPListing(rng, ids)] };
 }
 
-export function newGame(seed: number, mode: GameMode, studioName?: string): GameState {
+export function newGame(seed: number, mode: GameMode): GameState {
   const rng = makeRng(seed);
   const ids = { counter: 1 };
   const market = createMarket(rng, ids);
-  const name = studioName ?? pick(rng, PLAYER_STUDIO_NAMES);
+  const name = pick(rng, PLAYER_STUDIO_NAMES);
 
   // the industry half-knows its veterans; newcomers are pure reputation
   const familiarity: Record<string, number> = {};
@@ -40,7 +40,6 @@ export function newGame(seed: number, mode: GameMode, studioName?: string): Game
   }
 
   return {
-    version: SAVE_VERSION,
     mode,
     trends: { hot: null, cold: null },
     clock: { year: 1, season: 0 },
@@ -78,7 +77,6 @@ export function newGame(seed: number, mode: GameMode, studioName?: string): Game
     yearEnd: null,
     idCounter: ids.counter,
     gameOver: null,
-    hintsSeen: [],
   };
 }
 

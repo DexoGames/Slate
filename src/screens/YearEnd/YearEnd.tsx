@@ -130,11 +130,10 @@ function AwardsCeremony({
     return () => clearTimeout(t);
   }, [index, cat.nominees.length]);
 
-  const finish = () => onDone();
   const onClick = () => {
     const now = Date.now();
     if (now - lastClick.current < 350) {
-      finish(); // a rapid second click skips the whole ceremony
+      onDone(); // a rapid second click skips the whole ceremony
       return;
     }
     lastClick.current = now;
@@ -143,7 +142,7 @@ function AwardsCeremony({
     } else if (index + 1 < cats.length) {
       setIndex(index + 1);
     } else {
-      finish();
+      onDone();
     }
   };
 

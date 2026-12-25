@@ -63,11 +63,15 @@ export function DistributionPanel({ estimate }: { estimate: OutcomeEstimate }) {
       axisChanged("critic") ||
       axisChanged("legacy") ||
       last.vision !== estimate.vision;
-    if (!changed) return;
-    setGhost(last);
+    if (changed) setGhost(last);
+  }, [estimate]);
+
+  // timed off the ghost itself, so a re-render with the same numbers can't strand it
+  useEffect(() => {
+    if (!ghost) return;
     const t = setTimeout(() => setGhost(null), 1500);
     return () => clearTimeout(t);
-  }, [estimate]);
+  }, [ghost]);
 
   const [moneyLo, moneyHi] = useStableDomain(
     Math.min(estimate.money.min, ghost?.money.min ?? 0, -20),

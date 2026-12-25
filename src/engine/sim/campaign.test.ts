@@ -6,36 +6,22 @@ import { newGame } from "../newGame";
 import { advanceSeason } from "../season";
 import { makeRng } from "../rng";
 import { TUNING } from "../tuning";
-import type { Film, GameState, LegacyState } from "../types";
+import type { Film, LegacyState } from "../types";
+import { film, withCash } from "./fixtures";
 
-function withCash(state: GameState, cash: number): GameState {
-  return { ...state, studio: { ...state.studio, cash } };
-}
-
-const legacyFilm = (over: Partial<LegacyState> = {}): Film => ({
-  id: "f1",
-  title: "THE LONG GAME",
-  genre: "drama",
-  script: {
-    id: "s1", title: "THE LONG GAME", logline: "", genre: "drama",
-    hook: 50, ambition: 70, coherence: 60, buzz: 40, budgetTarget: 20, writerId: "w", writerName: "W",
-    rewrites: [], askingPrice: 1,
-  },
-  directorId: "d1", directorName: "D", cast: [], budget: 20, marketing: 10,
-  shootingDays: 45, demands: [], talentCost: 5, visionLedger: [],
-  deRisking: { testScreeningHeld: false, notesImplemented: "none", studioReshoots: false, focusMarketing: false, completionBond: false },
-  release: { season: { year: 3, season: 3 }, strategy: "wide", posture: "standard" },
-  hype: 40, crowdPenalty: 0, stage: "released", stageSeasonsLeft: 0,
-  productionPenalty: 0, productionBonus: 0, eventSigma: 0, castChemistry: 0,
-  eventHistory: [], overruns: 0, greenlitAt: { year: 3, season: 0 },
-  latent: { E: 60, A: 70, X: 55 },
-  result: {
-    opening: 15, boxOffice: 60, streaming: 15, ancillary: 0, profit: 25,
-    grossProfit: 25, windfallCut: 0, crowdScore: 72, criticScore: 80, verdict: "hit", breakdown: [],
-  },
-  legacy: { eligible: true, seed: 70, signalBand: [55, 85], events: [], locked: false, releasedYear: 3, ...over },
-  awards: [],
-});
+const legacyFilm = (over: Partial<LegacyState> = {}): Film =>
+  film({
+    title: "THE LONG GAME",
+    genre: "drama",
+    release: { season: { year: 3, season: 3 }, strategy: "wide", posture: "standard" },
+    stage: "released",
+    latent: { E: 60, A: 70, X: 55 },
+    result: {
+      opening: 15, boxOffice: 60, streaming: 15, ancillary: 0, profit: 25,
+      grossProfit: 25, windfallCut: 0, crowdScore: 72, criticScore: 80, verdict: "hit", breakdown: [],
+    },
+    legacy: { eligible: true, seed: 70, signalBand: [55, 85], events: [], locked: false, releasedYear: 3, ...over },
+  });
 
 describe("resolveEpilogue — ten years later (§8)", () => {
   const base = () => {

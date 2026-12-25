@@ -3,7 +3,7 @@ import { Button } from "../../components/Button/Button";
 import { GenreTitle } from "../../components/GenreTitle/GenreTitle";
 import { StagePips } from "../../components/StagePips/StagePips";
 import { VisionMeter } from "../../components/VisionMeter/VisionMeter";
-import { creditLeft, interestDue } from "../../engine/economy";
+import { creditLeft, interestDue, overheadDue } from "../../engine/economy";
 import { filmNeedsAction } from "../../engine/needs";
 import { BUDGET_CLASS_LABELS, budgetClass } from "../../engine/schedule";
 import {
@@ -12,6 +12,7 @@ import {
   productionSlots,
   TIER_NUMERALS,
   tierName,
+  standings,
 } from "../../engine/score";
 import { GENRE_LABELS, TUNING } from "../../engine/tuning";
 import type { Film, GameState } from "../../engine/types";
@@ -118,7 +119,7 @@ export function Dashboard({
             Production slots: <b>{inFlight}/{slots}</b>
           </p>
           <p className={styles.overhead}>
-            Overhead {fmtMoney(TUNING.overheadPerSeason + (slots - 1) * TUNING.overheadPerExtraSlot)}/season
+            Overhead {fmtMoney(overheadDue(game.studio.legacyPoints))}/season
           </p>
           <p className={styles.overhead}>
             Credit left <b className={styles.creditVal}>{fmtMoney(creditLeft(game))}</b>
@@ -166,7 +167,7 @@ export function Dashboard({
                   <IconCritic size={11} /> {s.acclaim}
                 </span>
                 <span className={styles.rstat}>
-                  <IconCrowd size={11} /> {s.crowd}
+                  <IconCrowd size={11} /> {s.isPlayer ? game.studio.reputation.crowd : "–"}
                 </span>
               </li>
             ))}
@@ -181,27 +182,4 @@ function nextSeasonLabel(game: GameState): string {
   const s = game.clock.season;
   const label = SEASON_NAMES[(s + 1) % 4].toUpperCase();
   return s === 3 ? `${label} ’${String(game.clock.year + 1).padStart(2, "0")}` : label;
-}
-
-function standings(game: GameState) {
-  const playerMoney = game.studio.filmIds.reduce(
-    (sum, id) => sum + (game.films[id]?.result?.profit ?? 0),
-    0,
-  );
-  return [
-    {
-      name: game.studio.name,
-      money: playerMoney,
-      acclaim: game.studio.reputation.prestige,
-      crowd: game.studio.reputation.crowd,
-      isPlayer: true,
-    },
-    ...game.rivals.map((r) => ({
-      name: r.name,
-      money: r.score.money,
-      acclaim: Math.min(99, Math.round(50 + r.score.acclaim / 10)),
-      crowd: 50,
-      isPlayer: false,
-    })),
-  ].sort((a, b) => b.money - a.money);
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CountUp } from "../../components/CountUp/CountUp";
 import { Button } from "../../components/Button/Button";
 import { GenreTitle } from "../../components/GenreTitle/GenreTitle";
 import type { EpilogueEntry, Film, GameState } from "../../engine/types";
@@ -25,7 +26,7 @@ export function Epilogue({ game, onDone }: { game: GameState; onDone: () => void
     setStage(0);
     // title → cards appear → legacy total → the button
     const times = [900, 2000, 2000 + cardCount * 260 + 500];
-    const timers = times.map((t, i) => setTimeout(() => setStage(i + 1), t));
+    const timers = times.map((t, i) => setTimeout(() => setStage((s) => Math.max(s, i + 1)), t));
     return () => timers.forEach(clearTimeout);
   }, [cardCount]);
 
@@ -59,7 +60,12 @@ export function Epilogue({ game, onDone }: { game: GameState; onDone: () => void
           <span className={styles.totalHead}>
             <IconLegacy size={14} /> LEGACY, ALL TOLD
           </span>
-          <CountUp target={game.studio.legacyPoints} />
+          <CountUp
+            target={game.studio.legacyPoints}
+            duration={1100}
+            format={Math.round}
+            className={styles.totalValue}
+          />
         </div>
       )}
 
@@ -109,21 +115,4 @@ function BiggestCard({ film, delay }: { film: Film; delay: number }) {
       </div>
     </div>
   );
-}
-
-function CountUp({ target }: { target: number }) {
-  const [value, setValue] = useState(0);
-  useEffect(() => {
-    const start = performance.now();
-    const dur = 1100;
-    let raf: number;
-    const step = (now: number) => {
-      const p = Math.min(1, (now - start) / dur);
-      setValue(Math.round(target * (1 - (1 - p) ** 3)));
-      if (p < 1) raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [target]);
-  return <span className={styles.totalValue}>{value}</span>;
 }

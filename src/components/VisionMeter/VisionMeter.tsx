@@ -28,11 +28,14 @@ export function VisionMeter({
   useEffect(() => {
     const last = prev.current;
     prev.current = value;
-    if (value >= last) return;
-    setCrack({ from: value, to: last });
+    if (value < last) setCrack({ from: value, to: last });
+  }, [value]);
+
+  useEffect(() => {
+    if (!crack) return;
     const t = setTimeout(() => setCrack(null), 700);
     return () => clearTimeout(t);
-  }, [value]);
+  }, [crack]);
 
   return (
     <div className={cx(styles.wrap, big && styles.big)}>
@@ -49,6 +52,7 @@ export function VisionMeter({
         <div className={styles.fill} style={{ width: `${Math.min(100, value)}%` }} />
         {crack && (
           <div
+            key={`${crack.from}-${crack.to}`}
             className={styles.crack}
             style={{
               left: `${Math.min(100, crack.from)}%`,

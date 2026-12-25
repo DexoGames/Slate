@@ -78,46 +78,6 @@
     text-align: right;
 }
 
-.dual {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.dualRow {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.dualLabel {
-    flex: 0 0 52px;
-    font-size: 0.58rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--bone-dim);
-}
-
-.dualTrack {
-    flex: 1;
-    height: 8px;
-    background: var(--black-soft-2);
-    border: 1px solid var(--line-on-black);
-}
-
-.dualTrack div {
-    height: 100%;
-    transition: width 0.2s ease;
-}
-
-.dualVal {
-    flex: 0 0 24px;
-    font-size: 0.68rem;
-    font-weight: 700;
-    text-align: right;
-}
-
 .section {
     font-size: 0.68rem;
     font-weight: 700;

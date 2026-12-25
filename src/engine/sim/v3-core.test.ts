@@ -5,7 +5,7 @@ import { computeLatent } from "../quality";
 import { schedulePressure } from "../schedule";
 import { GENRE_NORMS, TUNING } from "../tuning";
 import { makeRng } from "../rng";
-import type { Director, Film } from "../types";
+import { director, film } from "./fixtures";
 
 /**
  * v3 engine-core contracts (M1):
@@ -14,80 +14,6 @@ import type { Director, Film } from "../types";
  * - the forecast money median mirrors the mean/median of the real roll — the
  *   honesty contract for the hand-mirrored math (catches any un-shared helper).
  */
-
-const director = (over: Partial<Director> = {}): Director => ({
-  kind: "director",
-  id: "d1",
-  name: "D",
-  archetype: "",
-  age: 50,
-  fame: 50,
-  heat: 0,
-  salary: 5,
-  traits: [],
-  experience: 70,
-  craft: 65,
-  vision: 55,
-  style: 0,
-  volatility: 30,
-  genres: { thriller: 70, drama: 70 },
-  collaborators: [],
-  trackRecord: [],
-  minTier: 1,
-  ...over,
-});
-
-const film = (over: Partial<Film> = {}): Film => ({
-  id: "f1",
-  title: "TEST",
-  genre: "thriller",
-  script: {
-    id: "s1",
-    title: "TEST",
-    logline: "",
-    genre: "thriller",
-    hook: 55,
-    ambition: 45,
-    coherence: 60,
-    buzz: 40,
-    budgetTarget: 35,
-    writerId: "w1",
-    writerName: "W",
-    rewrites: [],
-    askingPrice: 1,
-  },
-  directorId: "d1",
-  directorName: "D",
-  cast: [],
-  budget: 35,
-  marketing: 20,
-  shootingDays: GENRE_NORMS.thriller.days,
-  demands: [],
-  talentCost: 8,
-  visionLedger: [],
-  deRisking: {
-    testScreeningHeld: false,
-    notesImplemented: "none",
-    studioReshoots: false,
-    focusMarketing: false,
-    completionBond: false,
-  },
-  release: { season: { year: 2, season: 2 }, strategy: "wide", posture: "standard" },
-  hype: 40,
-  crowdPenalty: 0,
-  stage: "scheduled",
-  stageSeasonsLeft: 0,
-  productionPenalty: 0,
-  productionBonus: 0,
-  eventSigma: 0,
-  castChemistry: 0,
-  eventHistory: [],
-  overruns: 0,
-  greenlitAt: { year: 1, season: 0 },
-  latent: { E: 60, A: 45, X: 60 },
-  awards: [],
-  ...over,
-});
 
 describe("windfallNet — the town's cut", () => {
   it("leaves profit at or below the free band untouched", () => {

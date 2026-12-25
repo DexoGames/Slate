@@ -4,7 +4,8 @@ import { BandBar, Panel, SectionTitle, StatBar, StatChip, Weight } from "../../c
 import { Button } from "../../components/Button/Button";
 import { Commitments } from "../../components/Commitments/Commitments";
 import { DistributionPanel } from "../../components/DistributionPanel/DistributionPanel";
-import { canAfford } from "../../engine/economy";
+import { canAfford, directorFee } from "../../engine/economy";
+import { brandEffects } from "../../engine/publicity";
 import { estimateOutcomes } from "../../engine/distribution";
 import { franchiseOf } from "../../engine/franchise";
 import { demandsFor, walkAwayRisk } from "../../engine/negotiation";
@@ -110,7 +111,7 @@ function DirectorList({
       const rep = reputationOf(game, d);
       const fit = d.genres[genre] ?? 40;
       const locked = d.minTier > tier;
-      const affordable = canAfford(game, d.salary);
+      const affordable = canAfford(game, directorFee(game, d));
       return {
         d,
         rep,
@@ -161,7 +162,7 @@ function DirectorList({
                 </div>
                 <StatChip
                   icon={<IconMoney size={12} />}
-                  value={fmtMoney(d.salary)}
+                  value={fmtMoney(directorFee(game, d))}
                   color="var(--stat-money)"
                 />
               </div>
@@ -225,7 +226,7 @@ function DirectorList({
               )}
               <Button
                 className={styles.pickBtn}
-                disabled={locked || !canAfford(game, d.salary)}
+                disabled={locked || !canAfford(game, directorFee(game, d))}
                 onClick={() => onPick(d.id)}
               >
                 {locked
@@ -269,6 +270,9 @@ function DemandSheet({
   const denied: Demand[] = decisions.filter((d) => !d.granted).map((d) => d.demand);
   const risk = walkAwayRisk(director, denied);
 
+  const fee = directorFee(game, director);
+  const floor = decisions.find((d) => d.granted && d.demand.kind === "budget-floor")?.demand.budgetFloor;
+
   const draft: Film = useMemo(() => {
     let ledger = film.visionLedger;
     for (const d of decisions) {
@@ -276,7 +280,6 @@ function DemandSheet({
         ledger = [...ledger, { label: `Denied: ${d.demand.label}`, delta: -6 * d.demand.weight }];
       }
     }
-    const floor = decisions.find((d) => d.granted && d.demand.kind === "budget-floor")?.demand.budgetFloor;
     return {
       ...film,
       directorId: director.id,
@@ -285,7 +288,6 @@ function DemandSheet({
       budget: Math.max(film.budget, floor ?? 0),
       visionLedger: ledger,
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [film, director, JSON.stringify(granted), demands]);
 
   const estimate = useMemo(
@@ -296,12 +298,12 @@ function DemandSheet({
         game.rivals,
         game.trends,
         franchiseOf(game, film),
+        brandEffects(game, film),
       ),
     [draft, director, game, film],
   );
 
-  const grantedCost =
-    (decisions.find((d) => d.granted && d.demand.kind === "budget-floor")?.demand.budgetFloor ?? 0);
+  const grantedCost = floor ?? 0;
 
   return (
     <div className={styles.sheetGrid}>
@@ -361,7 +363,7 @@ function DemandSheet({
           <div className={styles.signRow}>
             <StatChip
               icon={<IconMoney size={13} />}
-              value={fmtMoney(director.salary)}
+              value={fmtMoney(fee)}
               label="fee"
               color="var(--stat-money)"
             />
@@ -375,16 +377,16 @@ function DemandSheet({
             <Button
               variant="spend"
               onClick={() => onSign(decisions)}
-              disabled={!canAfford(game, director.salary)}
+              disabled={!canAfford(game, fee)}
             >
-              SIGN {director.name.split(" ")[0].toUpperCase()} · {fmtMoney(director.salary)}
+              SIGN {director.name.split(" ")[0].toUpperCase()} · {fmtMoney(fee)}
             </Button>
           </div>
         </Panel>
       </div>
       <div className={styles.sheetRight}>
         <DistributionPanel estimate={estimate} />
-        <Commitments game={game} film={draft} overrides={{ extraTalent: director.salary }} />
+        <Commitments game={game} film={draft} overrides={{ extraTalent: fee }} />
       </div>
     </div>
   );

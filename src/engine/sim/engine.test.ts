@@ -64,7 +64,7 @@ describe("rewrite coherence decay", () => {
     voiced = applyRewrite(voiced, { byFixer: false, originalVoice: 90 });
     voiced = applyRewrite(voiced, { byFixer: true, originalVoice: 90 });
     expect(voiced.coherence).toBeLessThan(plain.coherence);
-    expect(plain.ambition).toBeLessThan(script().ambition + 1); // fixer drains ambition
+    expect(plain.ambition).toBeLessThan(script().ambition); // fixer drains ambition
   });
 });
 

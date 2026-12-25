@@ -1,3 +1,4 @@
+import { releasedFilms } from "./score";
 import type { AwardsCeremony, Film, GameState, RivalStudio } from "./types";
 import { chance, pick, range, type Rng } from "./rng";
 
@@ -37,19 +38,11 @@ export function runAwards(
   rng: Rng,
   state: GameState,
   year: number,
-  campaignSpend: number,
 ): AwardsCeremony | null {
-  const playerFilms = state.studio.filmIds
-    .map((id) => state.films[id])
-    .filter(
-      (f): f is Film =>
-        !!f && f.stage === "released" && !!f.result && f.release?.season.year === year,
-    );
+  const playerFilms = releasedFilms(state).filter((f) => f.release?.season.year === year);
 
   const rivalsPool = rivalContenders(rng, state.rivals, year);
   if (playerFilms.length === 0 && rivalsPool.length === 0) return null;
-
-  const spendBonus = Math.min(8, campaignSpend * 1.6);
 
   const mk = (
     name: string,
@@ -59,7 +52,7 @@ export function runAwards(
       .map((f) => ({
         filmTitle: f.title,
         studio: state.studio.name,
-        score: playerScoreOf(f) + spendBonus + range(rng, -4, 4),
+        score: playerScoreOf(f) + range(rng, -4, 4),
         playerFilmId: f.id,
       }))
       .filter((c) => c.score > 55);
@@ -74,7 +67,7 @@ export function runAwards(
     return {
       name,
       nominees: field.map((c) => ({ filmTitle: c.filmTitle, studio: c.studio })),
-      winner: { filmTitle: winner.filmTitle, studio: winner.studio },
+      winner: { filmTitle: winner.filmTitle, studio: winner.studio, playerFilmId: winner.playerFilmId },
       playerWon: winner.studio === state.studio.name,
     };
   };

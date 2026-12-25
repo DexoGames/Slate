@@ -150,16 +150,6 @@
     color: var(--black);
 }
 
-.clicksRibbon {
-    align-self: flex-start;
-    font-size: 0.54rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    color: var(--gold);
-    border: 1px solid rgba(232, 185, 35, 0.4);
-    padding: 2px 6px;
-}
-
 .rapport {
     display: inline-flex;
     align-items: center;
@@ -314,11 +304,6 @@
     box-shadow: inset 0 3px 0 var(--gold);
 }
 
-.star {
-    color: var(--velvet);
-}
-
-/* relevance ribbon: why this face is near the top */
 .ribbon {
     align-self: flex-start;
     font-size: 0.54rem;
@@ -505,7 +490,6 @@
     color: var(--bone-dim);
 }
 
-.fanChip,
 .rangeChip {
     font-size: 0.54rem;
     font-weight: 700;
@@ -606,51 +590,6 @@
     accent-color: var(--gold);
     width: 10px;
     height: 10px;
-}
-
-.dealRow {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.dealLabel {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 0.56rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    color: var(--bone-dim);
-    white-space: nowrap;
-}
-
-.slider {
-    flex: 1;
-    accent-color: var(--orange);
-}
-
-.dealSplit {
-    display: flex;
-    justify-content: space-between;
-    font-size: 0.66rem;
-    font-weight: 700;
-}
-
-.dealSplit em {
-    font-style: normal;
-    font-weight: 400;
-    font-size: 0.56rem;
-    color: var(--bone-dim);
-}
-
-.footer {
-    margin-top: 14px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    flex-wrap: wrap;
 }
 
 @media (max-width: 820px) {

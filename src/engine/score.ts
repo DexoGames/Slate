@@ -37,6 +37,38 @@ export function productionSlots(legacyPoints: number): number {
   return TUNING.slotsByTier[prestigeTier(legacyPoints) - 1];
 }
 
+/** films between greenlight and release, each holding a production slot */
+export function inFlightCount(state: GameState): number {
+  return state.studio.filmIds.filter((id) => {
+    const f = state.films[id];
+    return f && (f.stage === "production" || f.stage === "post" || f.stage === "scheduled");
+  }).length;
+}
+
+export function releasedFilms(state: GameState): Film[] {
+  return state.studio.filmIds
+    .map((id) => state.films[id])
+    .filter((f): f is Film => !!f && f.stage === "released" && !!f.result);
+}
+
+/** the player and the rivals, ranked by lifetime money */
+export function standings(state: GameState) {
+  return [
+    {
+      name: state.studio.name,
+      money: releasedFilms(state).reduce((sum, f) => sum + f.result!.profit, 0),
+      acclaim: state.studio.reputation.prestige,
+      isPlayer: true,
+    },
+    ...state.rivals.map((r) => ({
+      name: r.name,
+      money: r.score.money,
+      acclaim: Math.round(clamp(50 + r.score.acclaim / 10, 0, 99)),
+      isPlayer: false,
+    })),
+  ].sort((a, b) => b.money - a.money);
+}
+
 const GRADES: { min: number; grade: string }[] = [
   { min: 85, grade: "A DREAM FACTORY" },
   { min: 70, grade: "A GREAT HOUSE" },
@@ -48,9 +80,7 @@ const GRADES: { min: number; grade: string }[] = [
 
 export function computeCampaignScore(state: GameState): CampaignScore {
   const t = TUNING;
-  const films = state.studio.filmIds
-    .map((id) => state.films[id])
-    .filter((f): f is Film => !!f && f.stage === "released");
+  const films = releasedFilms(state);
 
   const lifetimeProfit = films.reduce((s, f) => s + (f.result?.profit ?? 0), 0);
   // lifetime profit par ≈ a perfect money grade over the campaign

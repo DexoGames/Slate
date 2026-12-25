@@ -5,6 +5,8 @@ import { Button } from "../../components/Button/Button";
 import { Commitments } from "../../components/Commitments/Commitments";
 import { DistributionPanel } from "../../components/DistributionPanel/DistributionPanel";
 import { canAfford } from "../../engine/economy";
+import { brandEffects } from "../../engine/publicity";
+import { castPassion } from "../../engine/release";
 import { estimateOutcomes } from "../../engine/distribution";
 import { franchiseOf } from "../../engine/franchise";
 import {
@@ -26,7 +28,6 @@ import { cx } from "../../lib/cx";
 import styles from "./Casting.module.css";
 
 const ROLES: CastRole[] = ["lead", "colead", "support"];
-const ROLE_W = (r: CastRole) => (r === "lead" ? 0.6 : r === "colead" ? 0.25 : 0.15);
 
 export function Casting({
   game,
@@ -48,9 +49,12 @@ export function Casting({
   const [pitched, setPitched] = useState<Record<string, boolean>>({});
   const [overpay, setOverpay] = useState<Record<string, boolean>>({});
 
-  const attachedDemand = film.demands.find(
+  const attachedId = film.demands.find(
     (d) => d.granted && d.demand.kind === "attached-actor",
   )?.demand.actorId;
+  // someone who has left the business can't hold the cast hostage
+  const attachedActor = game.market.actors.find((a) => a.id === attachedId);
+  const attachedDemand = attachedActor?.id;
 
   const cast: CastSlot[] = useMemo(() => {
     return Object.entries(picks)
@@ -68,14 +72,14 @@ export function Casting({
   }, [picks, pitched, overpay, game, film]);
 
   // the forecast sees PERCEIVED craft — the gap to the true roll is the payoff
-  const chemistry = useMemo(() => castChemistry(game, cast), [game, cast]);
+  const chemistry = useMemo(() => castChemistry(game, cast, true), [game, cast]);
   const draft: Film = useMemo(
     () => ({ ...film, cast, castChemistry: chemistry }),
     [film, cast, chemistry],
   );
   const director = perceivedDirector(game, directorOf(game, film));
   const estimate = useMemo(
-    () => estimateOutcomes(perceivedFilm(game, draft), director, game.rivals, game.trends, franchiseOf(game, film)),
+    () => estimateOutcomes(perceivedFilm(game, draft), director, game.rivals, game.trends, franchiseOf(game, film), brandEffects(game, film)),
     [draft, director, game],
   );
 
@@ -85,16 +89,7 @@ export function Casting({
   const roleTaken = (role: CastRole) =>
     role !== "support" && Object.values(picks).includes(role);
 
-  const passionAvg = useMemo(() => {
-    if (cast.length === 0) return 0;
-    let ws = 0;
-    let wt = 0;
-    for (const c of cast) {
-      ws += c.passion * ROLE_W(c.role);
-      wt += ROLE_W(c.role);
-    }
-    return Math.round(ws / wt);
-  }, [cast]);
+  const passionAvg = cast.length > 0 ? Math.round(castPassion(cast)) : 0;
 
   // billed pairs among the picked cast, with their (possibly hidden) chemistry
   const pickedPairs = useMemo(() => {
@@ -149,7 +144,7 @@ export function Casting({
         </div>
         {attachedDemand && !attachedSatisfied && (
           <Panel tone="danger" className={styles.warn}>
-            You promised {game.market.actors.find((a) => a.id === attachedDemand)?.name ?? "someone"} a
+            You promised {attachedActor?.name} a
             role. Cast them, or this deal collapses.
           </Panel>
         )}
@@ -172,6 +167,7 @@ export function Casting({
             );
             const pitchWon = pitchOutcome(game.seed, film.id, a.id);
             const slot = cast.find((c) => c.actorId === a.id);
+            const salary = game.studio.contracts[a.id]?.salary ?? a.salary;
             return (
               <Panel
                 key={a.id}
@@ -219,7 +215,7 @@ export function Casting({
                       ))}
                     </span>
                     <span className={styles.salary}>
-                      {fmtMoney(game.studio.contracts[a.id]?.salary ?? a.salary)}
+                      {fmtMoney(salary)}
                     </span>
                   </div>
                 </div>
@@ -301,14 +297,16 @@ export function Casting({
                             );
                           })}
                         </span>
-                        <label className={cx(styles.sweeten, overpay[a.id] && styles.sweetenOn)} title="Overpay 15% to buy their passion">
-                          <input
-                            type="checkbox"
-                            checked={!!overpay[a.id]}
-                            onChange={(e) => setOverpay({ ...overpay, [a.id]: e.target.checked })}
-                          />
-                          +15%
-                        </label>
+                        {!contracted && (
+                          <label className={cx(styles.sweeten, overpay[a.id] && styles.sweetenOn)} title="Overpay 15% to buy their passion">
+                            <input
+                              type="checkbox"
+                              checked={!!overpay[a.id]}
+                              onChange={(e) => setOverpay({ ...overpay, [a.id]: e.target.checked })}
+                            />
+                            +15%
+                          </label>
+                        )}
                       </div>
                       <div className={styles.pickedBtns}>
                         {!pitched[a.id] ? (
@@ -368,7 +366,7 @@ export function Casting({
                           <button
                             key={role}
                             className={styles.roleBtn}
-                            disabled={roleTaken(role) || !canAfford(game, totalSalary + a.salary)}
+                            disabled={roleTaken(role) || !canAfford(game, totalSalary + salary)}
                             onClick={() => setPicks({ ...picks, [a.id]: role })}
                           >
                             {role.toUpperCase()}

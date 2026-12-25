@@ -4,11 +4,8 @@ import { canAfford, creditLimit, estimateCommitments, interestDue } from "../eco
 import { newGame } from "../newGame";
 import { advanceSeason } from "../season";
 import { TUNING } from "../tuning";
-import type { Film, GameState } from "../types";
-
-function withCash(state: GameState, cash: number): GameState {
-  return { ...state, studio: { ...state.studio, cash } };
-}
+import type { Film } from "../types";
+import { withCash } from "./fixtures";
 
 describe("credit facility", () => {
   const g = newGame(11, { kind: "campaign", lengthYears: 25 });

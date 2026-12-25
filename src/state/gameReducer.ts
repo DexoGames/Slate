@@ -1,14 +1,20 @@
 import { PRODUCTION_EVENTS } from "../data/events";
 import { scenarioById } from "../data/scenarios";
-import { canAfford } from "../engine/economy";
+import { canAfford, demandCosts, directorFee, releaseCost } from "../engine/economy";
 import { applyRewrite } from "../engine/generate/scripts";
 import { newGame } from "../engine/newGame";
-import { developPassionScript, developSequelScript } from "../engine/franchise";
-import { castChemistry, isPairKnown, pairKey, walkAwayRisk } from "../engine/negotiation";
+import { developPassionScript, developSequelScript, franchiseOf } from "../engine/franchise";
+import {
+  castChemistry,
+  isPairKnown,
+  makeCastSlot,
+  pairKey,
+  walkAwayRisk,
+} from "../engine/negotiation";
 import { computeLatent } from "../engine/quality";
 import { minBudgetFor } from "../engine/schedule";
 import { advanceSeason, directorOf } from "../engine/season";
-import { computeCampaignScore } from "../engine/score";
+import { inFlightCount, productionSlots } from "../engine/score";
 import { GENRE_NORMS, TUNING } from "../engine/tuning";
 import { computeHype } from "../engine/publicity";
 import type {
@@ -20,15 +26,15 @@ import type {
   GameState,
   Posture,
   ReleaseStrategy,
+  Script,
   ScreenId,
   SeasonStamp,
 } from "../engine/types";
-import { rewriteVisionDelta } from "../engine/vision";
+import { releaseVisionHits, rewriteVisionDelta } from "../engine/vision";
 import { chance, makeId, makeRng } from "../engine/rng";
 
 export type Action =
-  | { type: "NEW_GAME"; seed: number; mode: GameMode; studioName?: string }
-  | { type: "LOAD"; state: GameState }
+  | { type: "NEW_GAME"; seed: number; mode: GameMode }
   | { type: "GO_TO"; screen: ScreenId }
   | { type: "BUY_SCRIPT"; scriptId: string }
   | { type: "REWRITE"; filmId: string; byFixer: boolean }
@@ -55,8 +61,7 @@ export type Action =
   | { type: "ADVANCE_SEASON" }
   | { type: "DISMISS_RELEASE" }
   | { type: "DISMISS_YEAR_END" }
-  | { type: "CONTINUE_ENDLESS" }
-  | { type: "MARK_HINT"; hint: string };
+  | { type: "CONTINUE_ENDLESS" };
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
@@ -82,73 +87,70 @@ function relationship(state: GameState, personId: string, delta: number): GameSt
   };
 }
 
+/** an optioned script becomes a film in development */
+function newFilm(id: string, script: Script, talentCost: number): Film {
+  return {
+    id,
+    title: script.title,
+    genre: script.genre,
+    script,
+    directorId: "",
+    directorName: "",
+    cast: [],
+    budget: GENRE_NORMS[script.genre].budget,
+    marketing: 0,
+    shootingDays: GENRE_NORMS[script.genre].days,
+    demands: [],
+    talentCost,
+    visionLedger: [],
+    deRisking: {
+      testScreeningHeld: false,
+      notesImplemented: "none",
+      studioReshoots: false,
+      focusMarketing: false,
+      completionBond: false,
+    },
+    release: null,
+    stage: "development",
+    stageSeasonsLeft: 0,
+    productionPenalty: 0,
+    productionBonus: 0,
+    eventSigma: 0,
+    castChemistry: 0,
+    hype: 0,
+    crowdPenalty: 0,
+    eventHistory: [],
+    overruns: 0,
+    awards: [],
+  };
+}
+
 export function gameReducer(state: GameState, action: Action): GameState {
   switch (action.type) {
     case "NEW_GAME": {
-      const fresh = newGame(action.seed, action.mode, action.studioName);
+      const fresh = newGame(action.seed, action.mode);
       if (action.mode.kind === "scenario") {
         return scenarioById(action.mode.scenarioId)?.apply(fresh) ?? fresh;
       }
       return fresh;
     }
 
-    case "LOAD":
-      return action.state;
-
     case "GO_TO":
       return { ...state, screen: action.screen };
-
-    case "MARK_HINT":
-      if (state.hintsSeen.includes(action.hint)) return state;
-      return { ...state, hintsSeen: [...state.hintsSeen, action.hint] };
 
     case "BUY_SCRIPT": {
       const script = state.market.scripts.find((sc) => sc.id === action.scriptId);
       if (!script || !canAfford(state, script.askingPrice)) return state;
       const rng = makeRng(state.rngState);
       const filmId = makeId(rng, state.idCounter, "film");
-      const film: Film = {
-        id: filmId,
-        title: script.title,
-        genre: script.genre,
-        script,
-        directorId: "",
-        directorName: "",
-        cast: [],
-        budget: GENRE_NORMS[script.genre].budget,
-        marketing: 0,
-        shootingDays: GENRE_NORMS[script.genre].days,
-        demands: [],
-        talentCost: script.askingPrice,
-        visionLedger: [],
-        deRisking: {
-          testScreeningHeld: false,
-          notesImplemented: "none",
-          studioReshoots: false,
-          focusMarketing: false,
-          completionBond: false,
-        },
-        release: null,
-        stage: "development",
-        stageSeasonsLeft: 0,
-        productionPenalty: 0,
-        productionBonus: 0,
-        eventSigma: 0,
-        castChemistry: 0,
-        hype: 0,
-        crowdPenalty: 0,
-        eventHistory: [],
-        overruns: 0,
-        greenlitAt: state.clock,
-        awards: [],
-      };
+      const film = newFilm(filmId, script, script.askingPrice);
       let s = spend(state, script.askingPrice);
       s = {
         ...s,
         rngState: rng.state,
         idCounter: s.idCounter + 1,
         market: { ...s.market, scripts: s.market.scripts.filter((sc) => sc.id !== script.id) },
-        studio: { ...s.studio, cash: s.studio.cash, filmIds: [...s.studio.filmIds, filmId] },
+        studio: { ...s.studio, filmIds: [...s.studio.filmIds, filmId] },
       };
       return withFilm(s, film);
     }
@@ -218,7 +220,8 @@ export function gameReducer(state: GameState, action: Action): GameState {
       const film = state.films[action.filmId];
       const director = state.market.directors.find((d) => d.id === action.directorId);
       if (!film || !director || film.stage !== "development") return state;
-      if (!canAfford(state, director.salary)) return state;
+      const fee = directorFee(state, director);
+      if (!canAfford(state, fee)) return state;
 
       const rng = makeRng(state.rngState);
       const denied = action.decisions.filter((d) => !d.granted).map((d) => d.demand);
@@ -226,10 +229,7 @@ export function gameReducer(state: GameState, action: Action): GameState {
       const passionGranted = action.decisions.some(
         (d) => d.granted && d.demand.kind === "passion-project",
       );
-      const passionRequired =
-        !!film.franchiseId && director.style > TUNING.franchise.auteurRefusalStyle;
-      const risk =
-        passionRequired && !passionGranted ? 1 : walkAwayRisk(director, denied);
+      const risk = walkAwayRisk(director, denied);
       if (chance(rng, risk)) {
         // they walk — publicly
         let s = relationship({ ...state, rngState: rng.state }, director.id, -25);
@@ -260,12 +260,6 @@ export function gameReducer(state: GameState, action: Action): GameState {
       }
       const grantedHeavy = action.decisions.filter((d) => d.granted && d.demand.weight >= 2).length;
       let s: GameState = { ...state, rngState: rng.state };
-      // loyalty pays: people cut their rate for studios they trust
-      const fam = state.studio.familiarity[director.id] ?? 0;
-      const fee =
-        fam > TUNING.contracts.troupeFamiliarity
-          ? round1(director.salary * 0.95)
-          : director.salary;
       s = spend(s, fee);
       s = relationship(s, director.id, grantedHeavy * 4 - denied.length * 4);
 
@@ -307,7 +301,7 @@ export function gameReducer(state: GameState, action: Action): GameState {
         directorId: director.id,
         directorName: director.name,
         demands: action.decisions,
-        talentCost: round1(film.talentCost + director.salary),
+        talentCost: round1(film.talentCost + fee),
         visionLedger: ledger,
       };
       return withFilm(s, next);
@@ -328,7 +322,7 @@ export function gameReducer(state: GameState, action: Action): GameState {
           } else {
             delete contracts[c.actorId];
           }
-          return { ...c, deal: { salary: existing.salary, backendPoints: 0 } };
+          return { ...c, deal: { salary: existing.salary, backendPoints: 0, locked: true } };
         }
         if (contractIds.has(c.actorId)) {
           const locked = round1(c.deal.salary * TUNING.contracts.signingDiscount);
@@ -336,7 +330,7 @@ export function gameReducer(state: GameState, action: Action): GameState {
             salary: locked,
             filmsLeft: TUNING.contracts.filmCount - 1,
           };
-          return { ...c, deal: { ...c.deal, salary: locked } };
+          return { ...c, deal: { ...c.deal, salary: locked, locked: true } };
         }
         return c;
       });
@@ -394,31 +388,13 @@ export function gameReducer(state: GameState, action: Action): GameState {
       // a short shoot lets you make it cheap; the floor scales with the days (§1)
       const budget = Math.max(action.budget, floor ?? 0, minBudgetFor(film.genre, days, film.script.budgetTarget));
       const bondCost = action.bond ? round1(budget * TUNING.completionBondPct) : 0;
-      // granted craft demands with price tags land on the production bill here
-      const demandCosts = film.demands.reduce(
-        (s, d) => s + (d.granted ? d.demand.effects?.cost ?? 0 : 0),
-        0,
-      );
-      const total = budget + bondCost + demandCosts;
+      const extras = demandCosts(film);
+      const total = budget + bondCost + extras;
       if (!canAfford(state, total)) return state;
 
       // in-flight limit by prestige tier
-      const inFlight = state.studio.filmIds.filter((id) => {
-        const f = state.films[id];
-        return f && (f.stage === "production" || f.stage === "post" || f.stage === "scheduled");
-      }).length;
-      const slots = TUNING.slotsByTier[
-        Math.min(TUNING.slotsByTier.length - 1, tierIndex(state.studio.legacyPoints))
-      ];
-      if (inFlight >= slots) return state;
+      if (inFlightCount(state) >= productionSlots(state.studio.legacyPoints)) return state;
 
-      let ledger = film.visionLedger;
-      if (floor === undefined) {
-        const askedFloor = film.demands.find((d) => d.demand.kind === "budget-floor");
-        if (askedFloor && !askedFloor.granted && budget < (askedFloor.demand.budgetFloor ?? 0)) {
-          // the deny hit was already taken at negotiation; going under just makes it real
-        }
-      }
       let s = spend(state, total);
 
       // a kept promise: greenlighting an owed passion project settles the debt
@@ -451,12 +427,10 @@ export function gameReducer(state: GameState, action: Action): GameState {
         ...film,
         budget,
         shootingDays: days,
-        overruns: round1(film.overruns + demandCosts),
+        overruns: round1(film.overruns + extras),
         deRisking: { ...film.deRisking, completionBond: action.bond },
         stage: "production",
         stageSeasonsLeft: norm.prodSeasons + extraSeason,
-        greenlitAt: state.clock,
-        visionLedger: ledger,
       });
     }
 
@@ -467,21 +441,24 @@ export function gameReducer(state: GameState, action: Action): GameState {
       const film = state.films[action.filmId];
       if (!pending || !film) return state;
 
+      const clearPending = (st: GameState): GameState => ({
+        ...st,
+        pendingEvents: st.pendingEvents.filter(
+          (e) => !(e.filmId === action.filmId && e.eventId === action.eventId),
+        ),
+      });
+
       // a contracted star holds out: pay the new quote, or let them sleepwalk
       if (pending.eventId === "holdout" && pending.scandalActorId) {
         const c = TUNING.contracts;
         const actorId = pending.scandalActorId;
         const contract = state.studio.contracts[actorId];
         const marketRate = state.market.actors.find((a) => a.id === actorId)?.salary ?? 0;
-        const clearPending = (st: GameState): GameState => ({
-          ...st,
-          pendingEvents: st.pendingEvents.filter(
-            (e) => !(e.filmId === action.filmId && e.eventId === "holdout"),
-          ),
-        });
         if (action.choice === "trust") {
           // PAY: the bump lands on the film's bill; the contract resets to market
-          const bump = round1(Math.max(0, marketRate - (contract?.salary ?? marketRate)));
+          const paid =
+            contract?.salary ?? film.cast.find((c) => c.actorId === actorId)?.deal.salary ?? marketRate;
+          const bump = round1(Math.max(0, marketRate - paid));
           let s = spend(relationship(state, actorId, c.holdoutPayRelationship), bump);
           if (contract) {
             s = {
@@ -521,12 +498,6 @@ export function gameReducer(state: GameState, action: Action): GameState {
       if (pending.eventId === "scandal" && pending.scandalActorId) {
         const t = TUNING.scandal;
         const actorId = pending.scandalActorId;
-        const clearPending = (st: GameState): GameState => ({
-          ...st,
-          pendingEvents: st.pendingEvents.filter(
-            (e) => !(e.filmId === action.filmId && e.eventId === "scandal"),
-          ),
-        });
         if (action.choice === "trust") {
           // STAND BY THEM: the film carries the discourse
           let s = relationship(state, actorId, t.standByLoyalty);
@@ -550,13 +521,7 @@ export function gameReducer(state: GameState, action: Action): GameState {
         const cast = film.cast.map((c) =>
           c.actorId === actorId && replacement
             ? {
-                ...c,
-                actorId: replacement.id,
-                actorName: replacement.name,
-                appeal: replacement.appeal,
-                craft: replacement.craft,
-                range: replacement.range,
-                fanbase: replacement.fanbase,
+                ...makeCastSlot(replacement, film, c.role, 0, { state: s }),
                 deal: { ...c.deal, backendPoints: 0 },
               }
             : c,
@@ -592,15 +557,16 @@ export function gameReducer(state: GameState, action: Action): GameState {
       const cash = bondCovers ? 0 : Math.abs(branch.cash ?? 0);
 
       let s = spend(state, cash);
-      if ("relationship" in branch && branch.relationship) {
-        s = relationship(s, film.directorId, branch.relationship);
+      if (branch.relationship) s = relationship(s, film.directorId, branch.relationship);
+      const lead = film.cast.find((c) => c.role === "lead");
+      if (branch.leadRelationship && lead) {
+        s = relationship(s, lead.actorId, branch.leadRelationship);
       }
-      const sigma = action.choice === "trust" && "sigma" in def.trust ? def.trust.sigma ?? 0 : 0;
       const next: Film = {
         ...film,
         productionBonus: film.productionBonus + (branch.eBonus ?? 0),
         productionPenalty: film.productionPenalty + (branch.ePenalty ?? 0),
-        eventSigma: film.eventSigma + sigma,
+        eventSigma: film.eventSigma + (branch.sigma ?? 0),
         shootingDays: film.shootingDays + (branch.days ?? 0),
         overruns: round1(film.overruns + cash),
         visionLedger: branch.vp
@@ -611,12 +577,7 @@ export function gameReducer(state: GameState, action: Action): GameState {
           { eventId: def.id, label: pending.title, choice: action.choice, effect: branch.effect },
         ],
       };
-      return {
-        ...withFilm(s, next),
-        pendingEvents: s.pendingEvents.filter(
-          (e) => !(e.filmId === action.filmId && e.eventId === action.eventId),
-        ),
-      };
+      return clearPending(withFilm(s, next));
     }
 
     case "SUBMIT_FESTIVAL": {
@@ -625,13 +586,16 @@ export function gameReducer(state: GameState, action: Action): GameState {
       // submissions close before the Spring festival
       if (!film || film.stage !== "post" || film.festival || state.clock.season !== 0) return state;
       if (!canAfford(state, cost)) return state;
-      return withFilm(spend(state, cost), { ...film, festival: "submitted" });
+      return withFilm(spend(state, cost), {
+        ...film,
+        festival: "submitted",
+        overruns: round1(film.overruns + cost),
+      });
     }
 
     case "SCHEDULE_RELEASE": {
       const film = state.films[action.filmId];
       if (!film || film.stage !== "post") return state;
-      const t = TUNING;
       const dr = action.deRisking;
       const posture = action.posture ?? "standard";
 
@@ -641,38 +605,22 @@ export function gameReducer(state: GameState, action: Action): GameState {
         ? { ...dr, testScreeningHeld: false, notesImplemented: "none" }
         : dr;
 
-      let cost = action.marketing * t.hype.postureCost[posture];
-      if (safeDr.testScreeningHeld) cost += t.testScreeningCost;
-      if (safeDr.notesImplemented === "minor") cost += t.notesCost.minor;
-      if (safeDr.notesImplemented === "major") cost += t.notesCost.major;
-      if (safeDr.studioReshoots) cost += round1(film.budget * t.reshootsBudgetPct);
-      if (safeDr.focusMarketing) cost += round1(action.marketing * t.focusMarketingPct);
-      cost = round1(cost);
+      const cost = releaseCost(film, safeDr, posture, action.marketing);
       if (!canAfford(state, cost)) return state;
 
-      let ledger = film.visionLedger.slice();
-      if (safeDr.notesImplemented === "minor") ledger.push({ label: "Test-screening notes (minor)", delta: t.vpNotesMinor });
-      if (safeDr.notesImplemented === "major") ledger.push({ label: "Test-screening recut (major)", delta: t.vpNotesMajor });
-      if (safeDr.studioReshoots) ledger.push({ label: "Studio reshoots", delta: t.vpStudioReshoots });
-      if (safeDr.focusMarketing) ledger.push({ label: "Focus-grouped marketing", delta: t.vpFocusMarketing });
-      if (action.strategy === "streaming") ledger.push({ label: "Sold to streaming", delta: t.vpStreamingDump });
-
-      // final cut honoured: granted, and the cut was never touched
-      const finalCut = film.demands.some((d) => d.granted && d.demand.kind === "final-cut");
-      if (finalCut && safeDr.notesImplemented === "none" && !safeDr.studioReshoots) {
-        ledger.push({ label: "Final cut honoured", delta: t.vpFinalCutHonoured });
-      }
-
-      const franchise = film.franchiseId
-        ? state.studio.franchises.find((f) => f.id === film.franchiseId)
-        : undefined;
+      const franchise = franchiseOf(state, film);
       const withDr: Film = {
         ...film,
         deRisking: safeDr,
         marketing: action.marketing,
         release: { season: action.season, strategy: action.strategy, posture },
         hype: computeHype(film, posture, action.marketing, franchise),
-        visionLedger: ledger,
+        // tools, posture and focus costs are part of what the film cost
+        overruns: round1(film.overruns + cost - action.marketing),
+        visionLedger: [
+          ...film.visionLedger,
+          ...releaseVisionHits(film, safeDr, action.strategy),
+        ],
         stage: "scheduled",
       };
       // freeze the latent quality vector now that every creative decision is in
@@ -709,42 +657,7 @@ export function gameReducer(state: GameState, action: Action): GameState {
       const writer = state.market.writers.reduce((a, b) => (a.craft > b.craft ? a : b));
       const script = developSequelScript(rng, ids, ip, writer);
       const filmId = makeId(rng, ids.counter++, "film");
-      const film: Film = {
-        id: filmId,
-        title: script.title,
-        genre: script.genre,
-        script,
-        directorId: "",
-        directorName: "",
-        cast: [],
-        budget: GENRE_NORMS[script.genre].budget,
-        marketing: 0,
-        shootingDays: GENRE_NORMS[script.genre].days,
-        demands: [],
-        talentCost: cost,
-        visionLedger: [],
-        deRisking: {
-          testScreeningHeld: false,
-          notesImplemented: "none",
-          studioReshoots: false,
-          focusMarketing: false,
-          completionBond: false,
-        },
-        release: null,
-        stage: "development",
-        stageSeasonsLeft: 0,
-        productionPenalty: 0,
-        productionBonus: 0,
-        eventSigma: 0,
-        castChemistry: 0,
-        hype: 0,
-        crowdPenalty: 0,
-        franchiseId: ip.id,
-        eventHistory: [],
-        overruns: 0,
-        greenlitAt: state.clock,
-        awards: [],
-      };
+      const film: Film = { ...newFilm(filmId, script, cost), franchiseId: ip.id };
       const s = spend({ ...state, rngState: rng.state, idCounter: ids.counter }, cost);
       return withFilm(
         { ...s, studio: { ...s.studio, filmIds: [...s.studio.filmIds, filmId] } },
@@ -772,16 +685,4 @@ export function gameReducer(state: GameState, action: Action): GameState {
     default:
       return state;
   }
-}
-
-function tierIndex(legacyPoints: number): number {
-  let idx = 0;
-  TUNING.tierThresholds.forEach((th, i) => {
-    if (legacyPoints >= th) idx = i;
-  });
-  return idx;
-}
-
-export function finalScorePreview(state: GameState) {
-  return computeCampaignScore(state);
 }

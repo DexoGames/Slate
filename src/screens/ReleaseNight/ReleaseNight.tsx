@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Button } from "../../components/Button/Button";
+import { CountUp } from "../../components/CountUp/CountUp";
 import { GenreTitle } from "../../components/GenreTitle/GenreTitle";
 import { VERDICT_LABELS } from "../../engine/release";
 import type { Film, Verdict } from "../../engine/types";
@@ -98,7 +99,7 @@ export function ReleaseNight({ film, onDone }: { film: Film; onDone: () => void 
           ) : (
             <>
               <span className={styles.moneyLabel}>OPENING WEEKEND</span>
-              <CountUp target={result.opening} />
+              <CountUp target={result.opening} duration={900} format={fmtMoney} className={styles.moneyValue} />
             </>
           )}
         </div>
@@ -166,23 +167,6 @@ export function ReleaseNight({ film, onDone }: { film: Film; onDone: () => void 
       )}
     </div>
   );
-}
-
-function CountUp({ target }: { target: number }) {
-  const [value, setValue] = useState(0);
-  useEffect(() => {
-    const start = performance.now();
-    const dur = 900;
-    let raf: number;
-    const step = (now: number) => {
-      const p = Math.min(1, (now - start) / dur);
-      setValue(target * (1 - (1 - p) ** 3));
-      if (p < 1) raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [target]);
-  return <span className={styles.moneyValue}>{fmtMoney(value)}</span>;
 }
 
 function Details({ film }: { film: Film }) {

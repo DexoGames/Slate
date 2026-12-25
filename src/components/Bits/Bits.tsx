@@ -30,19 +30,17 @@ export function StatChip({
 export function StatBar({
   label,
   value,
-  max = 100,
   color = "var(--bone)",
   icon,
   hint,
 }: {
   label: string;
   value: number;
-  max?: number;
   color?: string;
   icon?: ReactNode;
   hint?: string;
 }) {
-  const pct = Math.max(0, Math.min(100, (value / max) * 100));
+  const pct = Math.max(0, Math.min(100, value));
   return (
     <div className={styles.bar} title={hint ?? label}>
       <span className={styles.barLabel}>
@@ -68,7 +66,6 @@ export function BandBar({
   est,
   band,
   color = "var(--bone)",
-  max = 100,
   icon,
   hint,
 }: {
@@ -76,12 +73,10 @@ export function BandBar({
   est: number;
   band: number;
   color?: string;
-  max?: number;
   icon?: ReactNode;
   hint?: string;
 }) {
-  const clamp = (n: number) => Math.max(0, Math.min(max, n));
-  const p = (v: number) => (clamp(v) / max) * 100;
+  const p = (v: number) => Math.max(0, Math.min(100, v));
   const lo = p(est - band);
   const hi = p(est + band);
   return (
@@ -100,42 +95,6 @@ export function BandBar({
       <b className={styles.barVal} style={{ color }}>
         ~{Math.round(est)}
       </b>
-    </div>
-  );
-}
-
-/** the appeal-vs-craft double bar that makes every actor's trade-off legible */
-export function DualBar({
-  a,
-  b,
-  aLabel,
-  bLabel,
-  aColor = "var(--stat-money)",
-  bColor = "var(--stat-critic)",
-}: {
-  a: number;
-  b: number;
-  aLabel: string;
-  bLabel: string;
-  aColor?: string;
-  bColor?: string;
-}) {
-  return (
-    <div className={styles.dual}>
-      <div className={styles.dualRow}>
-        <span className={styles.dualLabel}>{aLabel}</span>
-        <div className={styles.dualTrack}>
-          <div style={{ width: `${a}%`, background: aColor }} />
-        </div>
-        <span className={styles.dualVal}>{a}</span>
-      </div>
-      <div className={styles.dualRow}>
-        <span className={styles.dualLabel}>{bLabel}</span>
-        <div className={styles.dualTrack}>
-          <div style={{ width: `${b}%`, background: bColor }} />
-        </div>
-        <span className={styles.dualVal}>{b}</span>
-      </div>
     </div>
   );
 }

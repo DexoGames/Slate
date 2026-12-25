@@ -19,7 +19,7 @@ import {
   type Rng,
 } from "../rng";
 
-interface IdBox {
+export interface IdBox {
   counter: number;
 }
 

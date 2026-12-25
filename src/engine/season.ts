@@ -1,8 +1,9 @@
 import { PRODUCTION_EVENTS } from "../data/events";
 import { scenarioById } from "../data/scenarios";
-import { creditLimit, interestDue } from "./economy";
+import { creditLimit, interestDue, overheadDue } from "./economy";
 import { brandEffects } from "./publicity";
 import {
+  franchiseOf,
   generateIPListing,
   mintFranchise,
   qualifiesAsFranchise,
@@ -14,10 +15,10 @@ import { generateScript } from "./generate/scripts";
 import { legacyPointsFor, legacyTierLabel, resolveEpilogue, seedLegacy, tickLegacy } from "./legacy";
 import { pairChemistryValue, pairKey } from "./negotiation";
 import { computeLatent, rollShoot } from "./quality";
-import { rollRelease } from "./release";
+import { castPassion, rollRelease } from "./release";
 import { rivalBuysScript, tickRivals } from "./rivals";
 import { schedulePressure } from "./schedule";
-import { computeCampaignScore, prestigeTier, productionSlots, tierName } from "./score";
+import { computeCampaignScore, prestigeTier, releasedFilms, standings, tierName } from "./score";
 import { GENRE_LABELS, GENRE_NORMS, TUNING } from "./tuning";
 import type {
   Director,
@@ -33,10 +34,6 @@ import { chance, clamp, makeRng, normal, pick, type Rng } from "./rng";
 
 export function sameSeason(a: SeasonStamp, b: SeasonStamp): boolean {
   return a.year === b.year && a.season === b.season;
-}
-
-export function seasonIndex(s: SeasonStamp): number {
-  return s.year * 4 + s.season;
 }
 
 /** A synthetic director stand-in when the real one has left the market pool. */
@@ -123,7 +120,6 @@ function spawnProductionEvent(
 /** a risky star + a film in the public eye = tabloid fuel */
 function spawnScandal(rng: Rng, state: GameState, film: Film): PendingEvent | null {
   const t = TUNING.scandal;
-  if (state.pendingEvents.some((e) => e.filmId === film.id)) return null;
   if (film.eventHistory.some((h) => h.eventId === "scandal")) return null;
   for (const slot of film.cast) {
     const actor = state.market.actors.find((a) => a.id === slot.actorId);
@@ -150,15 +146,17 @@ function spawnScandal(rng: Rng, state: GameState, film: Film): PendingEvent | nu
  */
 function spawnHoldout(rng: Rng, state: GameState, film: Film): PendingEvent | null {
   const c = TUNING.contracts;
-  if (state.pendingEvents.some((e) => e.filmId === film.id)) return null;
   if (film.eventHistory.some((h) => h.eventId === "holdout")) return null;
   for (const slot of film.cast) {
-    const contract = state.studio.contracts[slot.actorId];
-    if (!contract) continue;
+    // the deal's last film has used up the contract, but not the locked rate
+    const rate =
+      state.studio.contracts[slot.actorId]?.salary ??
+      (slot.deal.locked ? slot.deal.salary : undefined);
+    if (rate === undefined) continue;
     const actor = state.market.actors.find((a) => a.id === slot.actorId);
-    if (!actor || actor.salary < contract.salary * c.holdoutRatio) continue;
+    if (!actor || actor.salary < rate * c.holdoutRatio) continue;
     if (!chance(rng, c.holdoutChance)) continue;
-    const bump = Math.round((actor.salary - contract.salary) * 10) / 10;
+    const bump = Math.round((actor.salary - rate) * 10) / 10;
     return {
       filmId: film.id,
       eventId: "holdout",
@@ -181,9 +179,9 @@ function resolveFestival(rng: Rng, state: GameState, stamp: SeasonStamp): GameSt
     const film = s.films[id];
     if (!film || film.festival !== "submitted" || film.stage === "released") continue;
     const director = directorOf(s, film);
-    const { E, A } = film.latent ?? computeLatent(film, director);
+    const { E, A, X } = film.latent ?? computeLatent(film, director);
     const score = 0.5 * A + 0.3 * E + (director.vision / 100) * 10 + normal(rng, 0, 8);
-    const divisive = Math.abs(A - (film.latent?.X ?? 50)) > 20;
+    const divisive = Math.abs(A - X) > 20;
     const result = score >= 62 ? "golden" : divisive || chance(rng, 0.3) ? "divisive" : "polite";
     s = {
       ...s,
@@ -289,15 +287,11 @@ function yearEndPeople(rng: Rng, state: GameState): GameState {
     fatigue: Math.max(0, f.fatigue - TUNING.franchise.fatigueRecoveryPerYear),
   }));
 
-  // hot unsigned talent gets bid up by rivals — contracts are immunity
+  // hot talent gets bid up by rivals; a contract keeps the old rate, until a holdout
   const poachNews: typeof state.newsLog = [];
   const c = TUNING.contracts;
   actors = actors.map((a) => {
-    if (
-      a.heat >= c.poachHeatMin &&
-      !state.studio.contracts[a.id] &&
-      chance(rng, c.poachChance)
-    ) {
+    if (a.heat >= c.poachHeatMin && chance(rng, c.poachChance)) {
       poachNews.push({
         stamp: state.clock,
         kind: "market",
@@ -374,10 +368,7 @@ function rollTrends(rng: Rng, state: GameState): GameState {
 }
 
 function updateReputation(state: GameState): GameState {
-  const released = state.studio.filmIds
-    .map((id) => state.films[id])
-    .filter((f): f is Film => !!f && !!f.result)
-    .slice(-TUNING.repRollingWindow);
+  const released = releasedFilms(state).slice(-TUNING.repRollingWindow);
   if (released.length === 0) return state;
   const crowd = released.reduce((s, f) => s + f.result!.crowdScore, 0) / released.length;
   const prestige = released.reduce((s, f) => s + f.result!.criticScore, 0) / released.length;
@@ -412,14 +403,7 @@ export function advanceSeason(state: GameState): GameState {
         // the shoot wraps: roll how principal photography went (§5) — a hidden
         // swing to the film's true quality, on chemistry/passion/craft/luck
         const shootDirector = directorOf(s, film);
-        let ws = 0;
-        let wt = 0;
-        for (const c of film.cast) {
-          const w = c.role === "lead" ? 0.6 : c.role === "colead" ? 0.25 : 0.15;
-          ws += (c.passion ?? TUNING.passion.base) * w;
-          wt += w;
-        }
-        const passionAvg = wt > 0 ? ws / wt : TUNING.passion.base;
+        const passionAvg = castPassion(film.cast);
         const shoot = rollShoot(film, shootDirector, passionAvg, rng);
         s.films[id] = { ...film, stage: "post", stageSeasonsLeft: 0, shoot };
         // a granted festival-premiere demand submits the cut the day post begins
@@ -439,16 +423,18 @@ export function advanceSeason(state: GameState): GameState {
         s.films[id] = { ...film, stageSeasonsLeft: left };
         }
       const ev = spawnProductionEvent(rng, s, s.films[id]);
-      if (ev && s.films[id].stage === "production") pendingEvents.push(ev);
+      // a shoot that just wrapped still has its last season's trouble to settle
+      if (ev) pendingEvents.push(ev);
     }
     // scandals can hit any film with a risky star still in the public eye
     const current = s.films[id];
-    if (current.stage === "production" || current.stage === "scheduled") {
+    const busy = () => pendingEvents.some((e) => e.filmId === id);
+    if (!busy() && (current.stage === "production" || current.stage === "scheduled")) {
       const scandal = spawnScandal(rng, s, current);
       if (scandal) pendingEvents.push(scandal);
     }
     // contracted stars whose heat outgrew their locked rate get restless on set
-    if (current.stage === "production" && !pendingEvents.some((e) => e.filmId === id)) {
+    if (current.stage === "production" && !busy()) {
       const holdout = spawnHoldout(rng, s, current);
       if (holdout) pendingEvents.push(holdout);
     }
@@ -466,9 +452,7 @@ export function advanceSeason(state: GameState): GameState {
     if (!film || film.stage !== "scheduled" || !film.release) continue;
     if (!sameSeason(film.release.season, endingSeason)) continue;
     const director = directorOf(s, film);
-    const franchise = film.franchiseId
-      ? s.studio.franchises.find((f) => f.id === film.franchiseId)
-      : undefined;
+    const franchise = franchiseOf(s, film);
     const result = rollRelease(
       rng,
       film,
@@ -599,7 +583,6 @@ export function advanceSeason(state: GameState): GameState {
                   money: (hit ? 1 : adjusted.profit < -film.budget * 0.3 ? -1 : 0) as -1 | 0 | 1,
                   critic: adjusted.criticScore,
                   crowd: adjusted.crowdScore,
-                  legacy: 0,
                 },
               ],
             }
@@ -631,12 +614,7 @@ export function advanceSeason(state: GameState): GameState {
   s = refreshMarketSeason(rng, s);
 
   // ── 5. overhead + credit interest — prestige costs money to keep (§5)
-  const slots = productionSlots(s.studio.legacyPoints);
-  const tier = prestigeTier(s.studio.legacyPoints);
-  const overhead =
-    TUNING.overheadPerSeason +
-    (slots - 1) * TUNING.overheadPerExtraSlot +
-    (tier - 1) * TUNING.overheadPerTier;
+  const overhead = overheadDue(s.studio.legacyPoints);
   const interest = interestDue(s);
   s = {
     ...s,
@@ -678,12 +656,12 @@ export function advanceSeason(state: GameState): GameState {
       }
     }
 
-    const awards = runAwards(rng, s, endedYear, 0);
+    const awards = runAwards(rng, s, endedYear);
     if (awards) {
       for (const cat of awards.categories) {
         if (!cat.playerWon) continue;
         pointsGained += TUNING.awardWinLegacyPoints;
-        const film = Object.values(s.films).find((f) => f.title === cat.winner.filmTitle);
+        const film = s.films[cat.winner.playerFilmId!];
         if (film) s.films[film.id] = { ...film, awards: [...film.awards, cat.name] };
       }
     }
@@ -729,22 +707,7 @@ export function advanceSeason(state: GameState): GameState {
       tierUp,
       revenue: Math.round(revenue),
       costs: Math.round(costs),
-      rivalStandings: [
-        {
-          name: s.studio.name,
-          money: Math.round(
-            s.studio.filmIds.reduce((sum, id) => sum + (s.films[id]?.result?.profit ?? 0), 0),
-          ),
-          acclaim: s.studio.reputation.prestige,
-          isPlayer: true,
-        },
-        ...s.rivals.map((r) => ({
-          name: r.name,
-          money: Math.round(r.score.money),
-          acclaim: Math.round(clamp(50 + r.score.acclaim / 10)),
-          isPlayer: false,
-        })),
-      ].sort((a, b) => b.money - a.money),
+      rivalStandings: standings(s).map((r) => ({ ...r, money: Math.round(r.money) })),
     };
     s = { ...s, yearEnd, clock: { year: endedYear + 1, season: 0 } };
     s = settleBrokenPromises(s, endedYear);

@@ -13,7 +13,3 @@ export const SEASON_NAMES = ["Winter", "Spring", "Summer", "Fall"] as const;
 export function fmtSeason(clock: { year: number; season: number }): string {
   return `${SEASON_NAMES[clock.season]} ’${String(clock.year).padStart(2, "0")}`;
 }
-
-export function fmtScore(n: number): string {
-  return String(Math.round(n));
-}

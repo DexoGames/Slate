@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { settleInstalment } from "../franchise";
-import { rollRelease } from "../release";
+import { franchiseOpenMult, rollRelease } from "../release";
 import { makeRng } from "../rng";
-import { TUNING } from "../tuning";
 import type { Director, Film, FranchiseIP } from "../types";
+import { director as baseDirector, film as baseFilm } from "./fixtures";
 
 /**
  * Feature contracts for the v2 systems:
@@ -24,88 +24,25 @@ const ip = (over: Partial<FranchiseIP> = {}): FranchiseIP => ({
   ...over,
 });
 
-const film = (over: Partial<Film> = {}): Film => ({
-  id: "f1",
-  title: "TEST",
-  genre: "action",
-  script: {
-    id: "s1",
-    title: "TEST",
-    logline: "",
+const film = (over: Partial<Film> = {}): Film =>
+  baseFilm({
     genre: "action",
-    hook: 60,
-    ambition: 40,
-    coherence: 60,
-    buzz: 40,
-    budgetTarget: 100,
-    writerId: "w1",
-    writerName: "W",
-    rewrites: [],
-    askingPrice: 1,
-  },
-  directorId: "d1",
-  directorName: "D",
-  cast: [],
-  budget: 110,
-  marketing: 40,
-  shootingDays: 90,
-  demands: [],
-  talentCost: 10,
-  visionLedger: [],
-  deRisking: {
-    testScreeningHeld: false,
-    notesImplemented: "none",
-    studioReshoots: false,
-    focusMarketing: false,
-    completionBond: false,
-  },
-  release: { season: { year: 2, season: 2 }, strategy: "wide", posture: "standard" },
-  hype: 40,
-  crowdPenalty: 0,
-  stage: "scheduled",
-  stageSeasonsLeft: 0,
-  productionPenalty: 0,
-  productionBonus: 0,
-  eventSigma: 0,
-  castChemistry: 0,
-  eventHistory: [],
-  overruns: 0,
-  greenlitAt: { year: 1, season: 0 },
-  latent: { E: 55, A: 40, X: 55 },
-  awards: [],
-  ...over,
-});
+    script: { ...baseFilm().script, genre: "action", hook: 60, ambition: 40, budgetTarget: 100 },
+    budget: 110,
+    marketing: 40,
+    shootingDays: 90,
+    talentCost: 10,
+    latent: { E: 55, A: 40, X: 55 },
+    ...over,
+  });
 
-const director = (): Director => ({
-  kind: "director",
-  id: "d1",
-  name: "D",
-  archetype: "",
-  age: 50,
-  fame: 50,
-  heat: 0,
-  salary: 5,
-  traits: [],
-  experience: 70,
-  craft: 60,
-  vision: 50,
-  style: -10,
-  volatility: 30,
-  genres: { action: 70 },
-  collaborators: [],
-  trackRecord: [],
-  minTier: 1,
-});
-
-/** the opening multiplier a franchise buys, straight from the release math */
-const franchiseOpen = (f: FranchiseIP) =>
-  (1 + (f.awareness / 100) * TUNING.franchise.openingBoost) *
-  (1 - f.fatigue / TUNING.franchise.fatigueOpeningDiv);
+const director = (): Director =>
+  baseDirector({ craft: 60, vision: 50, style: -10, genres: { action: 70 } });
 
 describe("franchise farming", () => {
   it("fatigue binds: instalment after instalment, the well runs dry", () => {
     let f = ip();
-    const openAtStart = franchiseOpen(f);
+    const openAtStart = franchiseOpenMult(f);
     for (let i = 0; i < 5; i++) {
       const instalment = film({
         id: `f${i + 1}`,
@@ -128,7 +65,7 @@ describe("franchise farming", () => {
     }
     // awareness maxed out, yet the opening multiplier has decayed anyway
     expect(f.fatigue).toBeGreaterThanOrEqual(50);
-    expect(franchiseOpen(f)).toBeLessThan(openAtStart);
+    expect(franchiseOpenMult(f)).toBeLessThan(openAtStart);
   });
 
   it("success ratchets the expectation up; failure burns awareness instead", () => {

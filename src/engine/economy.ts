@@ -1,6 +1,6 @@
-import { prestigeTier } from "./score";
+import { prestigeTier, productionSlots } from "./score";
 import { GENRE_NORMS, TUNING } from "./tuning";
-import type { Film, GameState } from "./types";
+import type { DeRiskingState, Director, Film, GameState, Posture } from "./types";
 
 /**
  * The credit facility. Debt is just the red side of the cash number: any spend
@@ -53,22 +53,60 @@ export function projectedBudget(film: Film): number {
   return Math.max(film.budget || norm, floor ?? 0);
 }
 
+/** granted craft demands with price tags land on the production bill */
+export function demandCosts(film: Film): number {
+  return film.demands.reduce((s, d) => s + (d.granted ? d.demand.effects?.cost ?? 0 : 0), 0);
+}
+
+/** everything paid when a release date is locked */
+export function releaseCost(
+  film: Film,
+  dr: DeRiskingState,
+  posture: Posture,
+  marketing: number,
+): number {
+  const t = TUNING;
+  let cost = marketing * t.hype.postureCost[posture];
+  if (dr.testScreeningHeld) cost += t.testScreeningCost;
+  if (dr.notesImplemented === "minor") cost += t.notesCost.minor;
+  if (dr.notesImplemented === "major") cost += t.notesCost.major;
+  if (dr.studioReshoots) cost += Math.round(film.budget * t.reshootsBudgetPct * 10) / 10;
+  if (dr.focusMarketing) cost += Math.round(marketing * t.focusMarketingPct * 10) / 10;
+  return Math.round(cost * 10) / 10;
+}
+
+export function overheadDue(legacyPoints: number): number {
+  return (
+    TUNING.overheadPerSeason +
+    (productionSlots(legacyPoints) - 1) * TUNING.overheadPerExtraSlot +
+    (prestigeTier(legacyPoints) - 1) * TUNING.overheadPerTier
+  );
+}
+
+/** loyalty pays: people cut their rate for studios they trust */
+export function directorFee(state: GameState, director: Director): number {
+  const fam = state.studio.familiarity[director.id] ?? 0;
+  return fam > TUNING.contracts.troupeFamiliarity
+    ? Math.round(director.salary * 0.95 * 10) / 10
+    : director.salary;
+}
+
 export function estimateCommitments(
   state: GameState,
   film: Film,
   overrides?: { budget?: number; marketing?: number; extraTalent?: number },
 ): Commitments {
-  const committed = Math.round((film.talentCost + film.overruns) * 10) / 10;
+  const spent = film.stage === "development" ? 0 : film.budget;
+  const released = film.stage === "scheduled" || film.stage === "released";
+  const committed =
+    Math.round((film.talentCost + film.overruns + spent + (released ? film.marketing : 0)) * 10) / 10;
   const budget = overrides?.budget ?? projectedBudget(film);
-  const marketing =
-    overrides?.marketing ?? (film.stage === "scheduled" || film.stage === "released"
-      ? film.marketing
-      : Math.round(budget * 0.4));
+  const marketing = overrides?.marketing ?? Math.round(budget * 0.4);
 
   let stillToPay = overrides?.extraTalent ?? 0;
   switch (film.stage) {
     case "development":
-      stillToPay += budget + marketing;
+      stillToPay += budget + demandCosts(film) + marketing;
       break;
     case "production":
     case "post":
@@ -88,8 +126,7 @@ export function estimateCommitments(
 }
 
 /** rough all-in cost of a script before it's even optioned (for market cards) */
-export function scriptAllIn(state: GameState, genre: Film["genre"], askingPrice: number): number {
-  void state;
+export function scriptAllIn(genre: Film["genre"], askingPrice: number): number {
   const norm = GENRE_NORMS[genre];
   // price + typical director/cast fees (~30% of budget) + budget + marketing
   return Math.round(askingPrice + norm.budget * (1 + 0.3 + 0.4));

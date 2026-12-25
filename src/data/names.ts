@@ -1,9 +1,8 @@
 import type { Genre } from "../engine/types";
 
 /**
- * Parody-adjacent name pools. Evocative of industry archetypes, never real
- * celebrity full names. Generators combine first+last randomly, so keep both
- * pools generic enough that no real person's full name can be assembled.
+ * Parody-adjacent name pools. Generators combine first+last randomly from
+ * ordinary names, so a pairing can coincide with a real person's.
  */
 
 export const FIRST_NAMES = [
@@ -167,27 +166,6 @@ export const HORROR_NOUNS = [
 export const PRESTIGE_WORDS = [
   "Fathom", "Tether", "Alluvium", "Vespers", "Cinder", "Meadowland",
   "Sonder", "August", "Threshold", "Palimpsest", "Estuary", "Kindling",
-] as const;
-
-/** fallback pool for genres without a bespoke set, and for odd blends */
-export const LOGLINE_PROTAGONISTS = [
-  "a disgraced cartographer", "an ageing stunt double", "a small-town coroner",
-  "a night-shift translator", "an excommunicated nun", "a counterfeit sommelier",
-  "a widowed demolitions expert", "a former child star", "a lighthouse inspector",
-  "an amnesiac census-taker", "a retired getaway driver", "a debt-ridden puppeteer",
-] as const;
-
-export const LOGLINE_GOALS = [
-  "must bury the truth along with the body",
-  "returns home to a town that voted them out",
-  "has one weekend to undo a lifetime",
-  "discovers the map was of somewhere else entirely",
-  "takes the one job they swore they'd never take",
-  "learns the ransom was never about the money",
-  "inherits an enemy instead of a fortune",
-  "finds the signal everyone stopped listening for",
-  "races a flood, a family, and the past",
-  "must forge one last masterpiece to expose a fake",
 ] as const;
 
 /**
@@ -389,8 +367,6 @@ export const GENRE_LOGLINES: Record<Genre, { protagonists: readonly string[]; go
     ],
   },
 };
-
-export const STUDIO_NAME = "your studio"; // replaced by player-chosen name at new game
 
 export const RIVAL_STUDIOS = [
   { name: "Titan Pictures", personality: "blockbuster" as const },

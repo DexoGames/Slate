@@ -75,7 +75,6 @@ export interface FilmOutcomeSummary {
   money: -1 | 0 | 1; // flop / wash / hit
   critic: number;
   crowd: number;
-  legacy: number; // 0 if unresolved/none
 }
 
 export interface Director extends Person {
@@ -125,8 +124,6 @@ export interface Actor extends Person {
   scandalRisk: number;
 }
 
-export type AnyPerson = Director | Writer | Actor;
-
 // ---------------------------------------------------------------------------
 // Scripts
 
@@ -134,9 +131,6 @@ export interface RewritePass {
   /** 1-based pass number */
   pass: number;
   byFixer: boolean;
-  coherenceDelta: number;
-  hookDelta: number;
-  ambitionDelta: number;
 }
 
 export interface Script {
@@ -200,7 +194,6 @@ export interface Demand {
   budgetFloor?: number;
   days?: number;
   actorId?: string;
-  crewId?: string;
   points?: number;
   effects?: DemandEffects;
 }
@@ -226,6 +219,8 @@ export interface Deal {
   salary: number;
   /** % of studio net receipts */
   backendPoints: number;
+  /** signed at a multi-film deal's rate, so a holdout is possible */
+  locked?: boolean;
 }
 
 export interface CastSlot {
@@ -375,7 +370,6 @@ export interface Film {
   eventHistory: ProductionEventRecord[];
   /** extra money already sunk beyond budget (overruns, granted extensions) */
   overruns: number;
-  greenlitAt: SeasonStamp;
   /**
    * How principal photography went (§5). Rolled at the production→post flip —
    * chemistry, passion, craft and schedule push it, luck decides the rest — as
@@ -406,7 +400,6 @@ export interface FranchiseIP {
   /** 0–100; rises per instalment, recovers in fallow years */
   fatigue: number;
   instalments: string[]; // filmIds
-  sourceFilmId?: string;
 }
 
 export interface IPListing {
@@ -459,9 +452,7 @@ export interface RivalFilm {
   size: "small" | "mid" | "tentpole";
   releaseSeason: SeasonStamp;
   released: boolean;
-  crowdScore?: number;
   criticScore?: number;
-  profit?: number;
 }
 
 export interface RivalStudio {
@@ -484,21 +475,14 @@ export interface AwardsCeremony {
   categories: {
     name: string;
     nominees: { filmTitle: string; studio: string }[];
-    winner: { filmTitle: string; studio: string };
+    winner: { filmTitle: string; studio: string; playerFilmId?: string };
     playerWon: boolean;
   }[];
 }
 
 export type ScreenId =
-  | "title"
   | "dashboard"
-  | "market"
-  | "negotiation"
-  | "casting"
-  | "production"
-  | "post"
   | "release-night"
-  | "vault"
   | "year-end"
   | "epilogue"
   | "game-over";
@@ -560,7 +544,6 @@ export interface GenreTrends {
 }
 
 export interface GameState {
-  version: number;
   mode: GameMode;
   trends: GenreTrends;
   clock: { year: number; season: 0 | 1 | 2 | 3 };
@@ -586,8 +569,6 @@ export interface GameState {
     /** the "ten years later" retrospective, resolved at campaign end (§8) */
     epilogue?: EpilogueEntry[];
   };
-  /** onboarding hints shown */
-  hintsSeen: string[];
 }
 
 export interface CampaignScore {

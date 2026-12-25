@@ -38,7 +38,7 @@ export function Hud({
       </button>
       <div className={styles.studio}>
         {studio.name}
-        <em className={styles.brand} title="Your brand">
+        <em className={styles.brandLabel} title="Your brand">
           {studioBrand(game).label}
         </em>
       </div>

@@ -1,4 +1,4 @@
-import { careerPhase } from "./generate/people";
+import { careerPhase, type IdBox } from "./generate/people";
 import { GENRE_NORMS, TUNING } from "./tuning";
 import type {
   Actor,
@@ -100,10 +100,6 @@ const CRAFT_DEMANDS: CraftDemandDef[] = [
   },
 ];
 
-interface IdBox {
-  counter: number;
-}
-
 export function hashStr(s: string): number {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) {
@@ -133,6 +129,8 @@ export function makeCastSlot(
   backendPct: number,
   opts: { state?: GameState; pitched?: boolean; overpay?: boolean } = {},
 ): CastSlot {
+  // under contract they work at the locked rate, with nothing to sweeten
+  const contract = opts.state?.studio.contracts[actor.id];
   const againstType =
     !actor.typecast.includes(film.genre) && !actor.traits.includes("chameleon");
   let appeal = actor.appeal;
@@ -143,7 +141,7 @@ export function makeCastSlot(
   }
   // a "sweetener": pay above the ask to buy passion (§4)
   const sweetener = opts.overpay ? TUNING.passion.overpayAt : 1;
-  const deal = {
+  const deal = contract ? { salary: contract.salary, backendPoints: 0 } : {
     salary: Math.round(actor.salary * sweetener * (1 - backendPct / 100) * 10) / 10,
     backendPoints: Math.round((backendPct / 100) * (actor.salary / 2) * 10) / 10,
   };
@@ -225,10 +223,12 @@ export function isPairKnown(state: GameState, aId: string, bId: string): boolean
  * Role-weighted pairwise chemistry among the billed cast (leads count fully,
  * supports half). Average chemistry falls in a dead zone and contributes nothing.
  */
-export function castChemistry(state: GameState, cast: CastSlot[]): number {
+export function castChemistry(state: GameState, cast: CastSlot[], knownOnly = false): number {
   let total = 0;
   for (let i = 0; i < cast.length; i++) {
     for (let j = i + 1; j < cast.length; j++) {
+      // a forecast may not peek at a pairing nobody has read yet
+      if (knownOnly && !isPairKnown(state, cast[i].actorId, cast[j].actorId)) continue;
       let val = pairChemistryValue(state, cast[i].actorId, cast[j].actorId);
       if (Math.abs(val) <= TUNING.chemistry.deadZone) val = 0;
       const weight = cast[i].role !== "support" && cast[j].role !== "support" ? 1 : 0.5;
@@ -335,7 +335,6 @@ export function generateDemands(
         weight: w(0.8),
         label: `Bring ${crew.name} (${roleLabel})`,
         detail: "“We have a shorthand. It shows up on screen.”",
-        crewId: crew.id,
       });
     }
   }

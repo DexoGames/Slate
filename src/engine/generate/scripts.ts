@@ -3,21 +3,16 @@ import {
   CHARACTER_NAMES,
   GENRE_LOGLINES,
   HORROR_NOUNS,
-  LOGLINE_GOALS,
-  LOGLINE_PROTAGONISTS,
   PRESTIGE_WORDS,
   TITLE_ADJS,
   TITLE_NOUNS,
   TITLE_PLACES,
   TITLE_SUFFIXES,
 } from "../../data/names";
+import type { IdBox } from "./people";
 import { GENRE_NORMS, TUNING } from "../tuning";
 import type { Genre, RewritePass, Script, Writer } from "../types";
 import { chance, clamp, correlatedPair, makeId, pick, range, type Rng } from "../rng";
-
-interface IdBox {
-  counter: number;
-}
 
 function baseTitle(rng: Rng, genre: Genre): string {
   switch (genre) {
@@ -57,8 +52,8 @@ export function generateTitle(rng: Rng, genre: Genre): string {
  * market is supposed to read as shamelessly familiar. A blend occasionally
  * borrows a beat from the sub-genre.
  */
-export function generateLogline(rng: Rng, genre?: Genre, subGenre?: Genre): string {
-  const primary = genre ? GENRE_LOGLINES[genre] : { protagonists: LOGLINE_PROTAGONISTS, goals: LOGLINE_GOALS };
+export function generateLogline(rng: Rng, genre: Genre, subGenre?: Genre): string {
+  const primary = GENRE_LOGLINES[genre];
   const secondary = subGenre ? GENRE_LOGLINES[subGenre] : undefined;
   const p = secondary && chance(rng, 0.35) ? pick(rng, secondary.protagonists) : pick(rng, primary.protagonists);
   const g = secondary && chance(rng, 0.35) ? pick(rng, secondary.goals) : pick(rng, primary.goals);
@@ -95,17 +90,8 @@ export function comboEffects(a: Genre, b: Genre): { hook: number; ambition: numb
  * hook and ambition are drawn anti-correlated (ρ ≈ −0.35): crowd-pleasing
  * concepts and thematic depth rarely arrive in the same draft.
  */
-export function generateScript(
-  rng: Rng,
-  ids: IdBox,
-  writer: Writer,
-  genre?: Genre,
-): Script {
-  const g =
-    genre ??
-    (Object.keys(writer.genres).length > 0 && chance(rng, 0.75)
-      ? (pick(rng, Object.keys(writer.genres) as Genre[]) as Genre)
-      : pick(rng, Object.keys(GENRE_NORMS) as Genre[]));
+export function generateScript(rng: Rng, ids: IdBox, writer: Writer): Script {
+  const g = pick(rng, Object.keys(chance(rng, 0.75) ? writer.genres : GENRE_NORMS) as Genre[]);
   const norm = GENRE_NORMS[g];
   // ~35% of scripts are blends
   let subGenre: Genre | undefined;
@@ -184,7 +170,7 @@ export function applyRewrite(
     ambitionDelta = -TUNING.fixerAmbitionToHook;
     hookDelta += Math.round(TUNING.fixerAmbitionToHook / 2);
   }
-  const pass: RewritePass = { pass: passNo, byFixer: opts.byFixer, coherenceDelta, hookDelta, ambitionDelta };
+  const pass: RewritePass = { pass: passNo, byFixer: opts.byFixer };
   return {
     ...script,
     hook: clamp(script.hook + hookDelta),

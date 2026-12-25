@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { TUNING } from "../tuning";
 import { runBatch, type CampaignSummary } from "./bots";
 
 /**
@@ -11,7 +12,7 @@ import { runBatch, type CampaignSummary } from "./bots";
  */
 
 const N = 60;
-const YEARS = 15; // shorter campaigns keep the suite fast; invariants still hold
+const YEARS = TUNING.campaignYears;
 
 function stats(rows: CampaignSummary[]) {
   const mean = (f: (r: CampaignSummary) => number) =>
@@ -40,9 +41,7 @@ describe("policy bots (the no-dominant-strategy contract)", () => {
   const nurture = stats(runBatch("nurture", N, YEARS));
 
   it("prints the tuning table", () => {
-    // eslint-disable-next-line no-console
     console.table({ safety, vision, balanced, selective, farmer, hype, micro, nurture });
-    expect(true).toBe(true);
   });
 
   it("micro-budget is viable but not a dominant strategy", () => {

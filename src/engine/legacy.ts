@@ -12,23 +12,18 @@ import { chance, clamp, normal, pick, range, type Rng } from "./rng";
 import { filmVision, legacyGate } from "./vision";
 
 /**
- * Stage 2: the delayed legacy roll. Seeded at release, resolved over the next
- * 8 in-game years, locked with a FIXED-variance final roll no tool can narrow.
+ * The legacy seed from a film's qualities: the release roll feeds it the truth,
+ * the forecast (distribution.ts) its estimates. 0 when compromised.
  */
-export function seedLegacy(
-  rng: Rng,
+export function legacySeedValue(
   film: Film,
   director: Director,
-  releasedYear: number,
+  { E, A, critic, crowd }: { E: number; A: number; critic: number; crowd: number },
   franchise?: FranchiseIP,
-): LegacyState {
+): number {
   const t = TUNING;
   const vp = filmVision(film);
-  const eligible = vp >= t.vpEligibleAt;
-  const { E, A } = film.latent ?? { E: 50, A: 40, X: 50 };
-  const result = film.result;
-  const critic = result?.criticScore ?? 50;
-  const crowd = result?.crowdScore ?? 50;
+  if (vp < t.vpEligibleAt) return 0;
   // granted "argue about the ending" demands are deliberate divisiveness,
   // and a festival dust-up is legacy fuel of the same species
   const demandDivisive =
@@ -44,17 +39,34 @@ export function seedLegacy(
   // sequels rarely become classics — unless they surpass the original
   const worthySuccessor = franchise ? critic >= franchise.expectation : true;
   const franchiseMult = franchise && !worthySuccessor ? t.franchise.legacySeedMult : 1;
-  const seed = eligible
-    ? clamp(
-        legacyGate(vp) *
-          franchiseMult *
-          (t.legacySeed.a * A +
-            t.legacySeed.e * E +
-            t.legacySeed.critic * critic +
-            t.legacySeed.divisive * divisiveness +
-            t.legacySeed.vision * director.vision),
-      )
-    : 0;
+  return clamp(
+    legacyGate(vp) *
+      franchiseMult *
+      (t.legacySeed.a * A +
+        t.legacySeed.e * E +
+        t.legacySeed.critic * critic +
+        t.legacySeed.divisive * divisiveness +
+        t.legacySeed.vision * director.vision),
+  );
+}
+
+/**
+ * Stage 2: the delayed legacy roll. Seeded at release, resolved over the next
+ * 8 in-game years, locked with a FIXED-variance final roll no tool can narrow.
+ */
+export function seedLegacy(
+  rng: Rng,
+  film: Film,
+  director: Director,
+  releasedYear: number,
+  franchise?: FranchiseIP,
+): LegacyState {
+  const t = TUNING;
+  const eligible = filmVision(film) >= t.vpEligibleAt;
+  const { E, A } = film.latent ?? { E: 50, A: 40, X: 50 };
+  const critic = film.result?.criticScore ?? 50;
+  const crowd = film.result?.crowdScore ?? 50;
+  const seed = legacySeedValue(film, director, { E, A, critic, crowd }, franchise);
 
   const wobble = normal(rng, 0, t.legacySignalNoise);
   const signalBand: [number, number] = eligible
@@ -167,6 +179,8 @@ export function resolveEpilogue(
   for (const id of state.studio.filmIds) {
     const film = films[id];
     if (!film?.legacy || !film.result || !film.legacy.eligible) continue;
+    // a verdict that landed during the campaign was credited that year
+    const credited = film.legacy.locked;
     let legacy = film.legacy;
     let year = endedYear + 1;
     let guard = TUNING.legacyYears + 3;
@@ -177,7 +191,7 @@ export function resolveEpilogue(
     films[id] = { ...film, legacy };
     if (!legacy.locked || legacy.finalScore === undefined) continue;
     const pts = legacyPointsFor(legacy.finalScore);
-    addedPoints += pts;
+    if (!credited) addedPoints += pts;
     let best: LegacyEvent | undefined;
     let worst: LegacyEvent | undefined;
     for (const e of legacy.events) {

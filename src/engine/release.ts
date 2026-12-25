@@ -2,6 +2,7 @@ import { comboEffects } from "./generate/scripts";
 import { isUnhurried, schedulePressure } from "./schedule";
 import { GENRE_NORMS, TUNING } from "./tuning";
 import type {
+  CastSlot,
   Director,
   Film,
   FranchiseIP,
@@ -10,6 +11,7 @@ import type {
   RivalStudio,
   RollBreakdown,
   RollModifier,
+  ReleaseStrategy,
   Verdict,
 } from "./types";
 import { filmVision } from "./vision";
@@ -96,6 +98,18 @@ export function trendMult(film: Film, trends: GenreTrends | undefined): number {
   if (trends.hot && genres.includes(trends.hot)) return TUNING.trend.hotMult;
   if (trends.cold && genres.includes(trends.cold)) return TUNING.trend.coldMult;
   return 1;
+}
+
+/** role-weighted passion of a non-empty cast */
+export function castPassion(cast: CastSlot[]): number {
+  let sum = 0;
+  let total = 0;
+  for (const c of cast) {
+    const w = c.role === "lead" ? 0.6 : c.role === "colead" ? 0.25 : 0.15;
+    sum += c.passion * w;
+    total += w;
+  }
+  return sum / total;
 }
 
 /**
@@ -187,14 +201,7 @@ export function computeSpread(
 
   // cast passion raises the ceiling only — what's possible, never guaranteed (§4)
   if (film.cast.length > 0) {
-    let wsum = 0;
-    let wtot = 0;
-    for (const c of film.cast) {
-      const w = c.role === "lead" ? 0.6 : c.role === "colead" ? 0.25 : 0.15;
-      wsum += (c.passion ?? t.passion.base) * w;
-      wtot += w;
-    }
-    const bonus = Math.round((wsum / wtot / 100) * t.passion.ceilingBonus * 10) / 10;
+    const bonus = Math.round((castPassion(film.cast) / 100) * t.passion.ceilingBonus * 10) / 10;
     if (bonus > 0) {
       ceiling += bonus;
       parts.push({ name: "Cast passion", value: bonus });
@@ -280,6 +287,169 @@ export function competitionCount(film: Film, rivals: RivalStudio[]): number {
   return n;
 }
 
+// The terms below are shared by the release roll and the forecast
+// (distribution.ts), so a preview can never drift from the real thing.
+
+/** crowd and critic scores before noise and ceiling */
+export function acclaimBases(
+  film: Film,
+  director: Director,
+  { E, A, X }: { E: number; A: number; X: number },
+  season: number,
+  strategy: ReleaseStrategy,
+  brandCritic: number,
+) {
+  const t = TUNING;
+  const crowd =
+    t.crowdRoll.x * X +
+    t.crowdRoll.e * E +
+    t.crowdRoll.a * A -
+    t.crowdRoll.crossPenalty * Math.max(0, A - X) -
+    film.crowdPenalty +
+    (film.festival === "divisive" ? t.festival.divisiveCrowd : 0);
+  const cred = auteurCred(director);
+  const fallBonus =
+    season === 3
+      ? t.fallCriticBonus + (director.traits.includes("festival-darling") ? 4 : 0)
+      : 0;
+  const platformBonus = strategy === "platform" ? t.platformCriticBonus : 0;
+  const critic =
+    t.criticRoll.a * A +
+    t.criticRoll.e * E +
+    t.criticRoll.cred * cred * 10 -
+    t.criticRoll.crossPenalty * Math.max(0, X - A) +
+    fallBonus +
+    platformBonus +
+    castMoneyProfile(film).criticBonus +
+    brandCritic +
+    (film.festival === "golden" ? t.festival.goldenCritic : 0);
+  return { crowd, critic, cred, fallBonus, platformBonus };
+}
+
+/** awareness opens a franchise bigger, fatigue drags it back */
+export function franchiseOpenMult(franchise?: FranchiseIP): number {
+  const t = TUNING.franchise;
+  return franchise
+    ? (1 + (franchise.awareness / 100) * t.openingBoost) *
+        (1 - franchise.fatigue / t.fatigueOpeningDiv)
+    : 1;
+}
+
+/** the opening weekend before luck */
+export function openingTerms(
+  film: Film,
+  rivals: RivalStudio[],
+  trends: GenreTrends | undefined,
+  franchise: FranchiseIP | undefined,
+  season: number,
+  hype: number,
+  brandOpening: number,
+) {
+  const t = TUNING;
+  const norm = GENRE_NORMS[film.genre];
+  const appealMult = t.appealMult.base + (castMoneyProfile(film).castAppeal / 100) * t.appealMult.scale;
+  // P&A goes further on a name people already know
+  const effMarketing = franchise
+    ? film.marketing / t.franchise.marketingEff
+    : film.marketing;
+  const marketingMult = Math.min(
+    t.marketingMult.cap,
+    t.marketingMult.base +
+      t.marketingMult.scale * Math.sqrt(effMarketing / (0.5 * film.budget)),
+  );
+  const focusBonus = film.deRisking.focusMarketing ? 1.05 : 1;
+  const seasonMult = t.seasonMult[season];
+  const comp = competitionCount(film, rivals);
+  const competitionMult = Math.max(0.5, 1 - t.competitionPerRival * comp);
+  const budgetScale = (film.budget / norm.budget) ** t.budgetExponent;
+  // a small-canvas concept caps its own reach: throwing tentpole money at a
+  // scrappy script won't make it open like one (§4)
+  const sb = t.scriptBudget;
+  const canvasMult = sb.canvasBase + sb.canvasScale * clamp(film.script.budgetTarget / norm.budget, 0, 2);
+  const tMult = trendMult(film, trends);
+  const franchiseOpen = franchiseOpenMult(franchise);
+  // hype sells tickets…
+  const hypeMult = t.hype.openingBase + hype / t.hype.openingDiv;
+  const opening =
+    norm.opening *
+    budgetScale *
+    canvasMult *
+    appealMult *
+    marketingMult *
+    focusBonus *
+    seasonMult *
+    competitionMult *
+    tMult *
+    franchiseOpen *
+    hypeMult *
+    brandOpening;
+  return {
+    opening,
+    budgetScale,
+    appealMult,
+    marketingMult,
+    seasonMult,
+    competitionMult,
+    tMult,
+    franchiseOpen,
+  };
+}
+
+/** word-of-mouth legs as a multiple of the opening */
+export function legsMultiple(
+  film: Film,
+  crowdScore: number,
+  hype: number,
+  franchise: FranchiseIP | undefined,
+  strategy: ReleaseStrategy,
+): number {
+  const t = TUNING;
+  // the expectation bill: a sequel that lets the fans down loses its legs
+  const expectationMiss =
+    franchise && crowdScore < franchise.expectation - t.franchise.expectationMissTol;
+  // …and sets the bar the film is judged against
+  const hypeBar = t.hype.expectationBase + hype / t.hype.expectationDiv;
+  const hypeMiss = crowdScore < hypeBar - t.hype.missTol;
+  const sleeper = crowdScore > hypeBar + t.hype.missTol && hype < t.hype.beatHypeMax;
+  return (
+    (t.legsBase + t.legsCrowdScale * (crowdScore / 100)) *
+    genreShape(film).legsProfile *
+    castMoneyProfile(film).legsMult *
+    (expectationMiss ? t.franchise.missLegsMult : 1) *
+    (hypeMiss ? t.hype.missLegsMult : sleeper ? t.hype.beatLegsMult : 1) *
+    (strategy === "platform" ? 1.25 : 1)
+  );
+}
+
+/** theatrical share + streaming + ancillary, less backend points */
+export function theatricalTake(film: Film, boxOffice: number, crowdScore: number) {
+  const t = TUNING;
+  const profile = castMoneyProfile(film);
+  const subStream = film.script.subGenre ? GENRE_NORMS[film.script.subGenre].stream : null;
+  const streamMult =
+    (subStream !== null
+      ? (GENRE_NORMS[film.genre].stream + subStream) / 2
+      : GENRE_NORMS[film.genre].stream) * profile.streamMult;
+  const streaming =
+    Math.round(
+      (t.streamingBase + t.streamingAppeal * profile.castAppeal + t.streamingCrowd * crowdScore) *
+        streamMult *
+        streamingReach(boxOffice, GENRE_NORMS[film.genre].opening) *
+        10,
+    ) / 10;
+  const ancillaryRate = t.ancillaryRate[film.genre] ?? 0;
+  const franchiseBonus = film.cast.some((c) => c.role === "lead") ? 1 : 0.8;
+  const ancillary = Math.round(boxOffice * ancillaryRate * franchiseBonus * 10) / 10;
+
+  const gross = boxOffice * t.theatricalShare + streaming + ancillary;
+  const backendPoints = film.cast.reduce((s, c) => s + c.deal.backendPoints, 0) +
+    film.demands
+      .filter((d) => d.granted && d.demand.kind === "backend-points")
+      .reduce((s, d) => s + (d.demand.points ?? 0), 0);
+  const backendPay = Math.max(0, gross * (backendPoints / 100));
+  return { streaming, ancillary, gross, backendPay };
+}
+
 /** Stage 1: the release roll. Mutates nothing; returns the result. */
 export function rollRelease(
   rng: Rng,
@@ -292,20 +462,16 @@ export function rollRelease(
 ): ReleaseResult {
   const t = TUNING;
   const norm = GENRE_NORMS[film.genre];
-  const { E, A, X } = film.latent ?? { E: 50, A: 40, X: 50 };
+  const latent = film.latent ?? { E: 50, A: 40, X: 50 };
+  const { E, A, X } = latent;
   const spread = computeSpread(film, director, franchise);
   const strategy = film.release?.strategy ?? "wide";
   const season = film.release?.season.season ?? 0;
   const breakdown: RollBreakdown[] = [];
 
   // ----- crowd score
-  const crowdBase =
-    t.crowdRoll.x * X +
-    t.crowdRoll.e * E +
-    t.crowdRoll.a * A -
-    t.crowdRoll.crossPenalty * Math.max(0, A - X) -
-    film.crowdPenalty +
-    (film.festival === "divisive" ? t.festival.divisiveCrowd : 0);
+  const { crowd: crowdBase, critic: criticBase, cred, fallBonus, platformBonus } =
+    acclaimBases(film, director, latent, season, strategy, brandFx.critic);
   const crowdNoise = normal(rng, 0, spread.sigmaAcclaim * t.crowdRoll.sigmaScale);
   const crowdScore = Math.round(
     clamp(crowdBase + crowdNoise, 0, spread.ceiling),
@@ -323,24 +489,6 @@ export function rollRelease(
   });
 
   // ----- critic score
-  const profile = castMoneyProfile(film);
-  const shape = genreShape(film);
-  const cred = auteurCred(director);
-  const fallBonus =
-    season === 3
-      ? t.fallCriticBonus + (director.traits.includes("festival-darling") ? 4 : 0)
-      : 0;
-  const platformBonus = strategy === "platform" ? t.platformCriticBonus : 0;
-  const criticBase =
-    t.criticRoll.a * A +
-    t.criticRoll.e * E +
-    t.criticRoll.cred * cred * 10 -
-    t.criticRoll.crossPenalty * Math.max(0, X - A) +
-    fallBonus +
-    platformBonus +
-    profile.criticBonus +
-    brandFx.critic +
-    (film.festival === "golden" ? t.festival.goldenCritic : 0);
   const criticNoise = normal(rng, 0, spread.sigmaAcclaim);
   const criticScore = Math.round(
     clamp(criticBase + criticNoise, 0, spread.ceiling),
@@ -389,26 +537,6 @@ export function rollRelease(
     };
   }
 
-  const castAppeal = profile.castAppeal;
-  const appealMult = t.appealMult.base + (castAppeal / 100) * t.appealMult.scale;
-  // P&A goes further on a name people already know
-  const effMarketing = franchise
-    ? film.marketing / t.franchise.marketingEff
-    : film.marketing;
-  const marketingMult = Math.min(
-    t.marketingMult.cap,
-    t.marketingMult.base +
-      t.marketingMult.scale * Math.sqrt(effMarketing / (0.5 * film.budget)),
-  );
-  const focusBonus = film.deRisking.focusMarketing ? 1.05 : 1;
-  const seasonMult = t.seasonMult[season];
-  const comp = competitionCount(film, rivals);
-  const competitionMult = Math.max(0.5, 1 - t.competitionPerRival * comp);
-  const budgetScale = (film.budget / norm.budget) ** t.budgetExponent;
-  // a small-canvas concept caps its own reach: throwing tentpole money at a
-  // scrappy script won't make it open like one (§4)
-  const sb = t.scriptBudget;
-  const canvasMult = sb.canvasBase + sb.canvasScale * clamp(film.script.budgetTarget / norm.budget, 0, 2);
   // mean-1 noise: the upside is a real tail, not a systematic over-performance
   const noise = lognormalMeanOne(rng, spread.sigmaMoney / t.moneySigmaDiv);
 
@@ -424,73 +552,25 @@ export function rollRelease(
   const catastrophe = chance(rng, catP);
   const catFactor = catastrophe ? cat.severity : 1;
 
-  const tMult = trendMult(film, trends);
-  const franchiseOpen = franchise
-    ? (1 + (franchise.awareness / 100) * t.franchise.openingBoost) *
-      (1 - franchise.fatigue / t.franchise.fatigueOpeningDiv)
-    : 1;
-  // hype sells tickets…
-  const hypeMult = t.hype.openingBase + film.hype / t.hype.openingDiv;
-  let opening =
-    norm.opening *
-    budgetScale *
-    canvasMult *
-    appealMult *
-    marketingMult *
-    focusBonus *
-    seasonMult *
-    competitionMult *
-    tMult *
-    franchiseOpen *
-    hypeMult *
-    brandFx.opening *
-    noise *
-    catFactor;
+  const {
+    opening: expected,
+    budgetScale,
+    appealMult,
+    marketingMult,
+    seasonMult,
+    competitionMult,
+    tMult,
+    franchiseOpen,
+  } = openingTerms(film, rivals, trends, franchise, season, film.hype, brandFx.opening);
+  let opening = expected * noise * catFactor;
   if (strategy === "platform") {
     opening = Math.min(opening, norm.opening * t.platformOpeningCap);
   }
   opening = Math.round(opening * 10) / 10;
 
-  // the expectation bill: a sequel that lets the fans down loses its legs
-  const expectationMiss =
-    franchise && crowdScore < franchise.expectation - t.franchise.expectationMissTol;
-  // …and sets the bar the film is judged against
-  const hypeBar = t.hype.expectationBase + film.hype / t.hype.expectationDiv;
-  const hypeMiss = crowdScore < hypeBar - t.hype.missTol;
-  const sleeper = crowdScore > hypeBar + t.hype.missTol && film.hype < t.hype.beatHypeMax;
-  const legs =
-    opening *
-    (t.legsBase + t.legsCrowdScale * (crowdScore / 100)) *
-    shape.legsProfile *
-    profile.legsMult *
-    (expectationMiss ? t.franchise.missLegsMult : 1) *
-    (hypeMiss ? t.hype.missLegsMult : sleeper ? t.hype.beatLegsMult : 1) *
-    (strategy === "platform" ? 1.25 : 1);
+  const legs = opening * legsMultiple(film, crowdScore, film.hype, franchise, strategy);
   const boxOffice = Math.round((opening + legs) * 10) / 10;
-
-  const subStream = film.script.subGenre ? GENRE_NORMS[film.script.subGenre].stream : null;
-  const streamMult =
-    (subStream !== null
-      ? (GENRE_NORMS[film.genre].stream + subStream) / 2
-      : GENRE_NORMS[film.genre].stream) * profile.streamMult;
-  const streaming =
-    Math.round(
-      (t.streamingBase + t.streamingAppeal * castAppeal + t.streamingCrowd * crowdScore) *
-        streamMult *
-        streamingReach(boxOffice, norm.opening) *
-        10,
-    ) / 10;
-  const ancillaryRate = t.ancillaryRate[film.genre] ?? 0;
-  const franchiseBonus = film.cast.some((c) => c.role === "lead") ? 1 : 0.8;
-  const ancillary = Math.round(boxOffice * ancillaryRate * franchiseBonus * 10) / 10;
-
-  const studioTake = boxOffice * t.theatricalShare;
-  const gross = studioTake + streaming + ancillary;
-  const backendPoints = film.cast.reduce((s, c) => s + c.deal.backendPoints, 0) +
-    film.demands
-      .filter((d) => d.granted && d.demand.kind === "backend-points")
-      .reduce((s, d) => s + (d.demand.points ?? 0), 0);
-  const backendPay = Math.max(0, gross * (backendPoints / 100));
+  const { streaming, ancillary, gross, backendPay } = theatricalTake(film, boxOffice, crowdScore);
   const costs = film.budget + film.marketing + film.overruns + film.talentCost;
   const grossProfit = Math.round((gross - backendPay - costs) * 10) / 10;
   // the town renegotiates when you're rich (§5) — applied last, so verdicts

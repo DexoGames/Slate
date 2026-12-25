@@ -24,31 +24,24 @@
     --black-soft: #241512; /* raised surfaces — warm cocoa */
     --black-soft-2: #31201b; /* second-level raised surface */
     --cream: #f0e9db; /* warm paper */
-    --cream-soft: #e6dccb; /* alt paper / raised surfaces on cream */
 
     --ink: #1a130d; /* text on cream */
-    --ink-dim: #74685a; /* muted text on cream */
     --bone: #f0e9db; /* text on dark */
     --bone-dim: #a2907f; /* muted text on dark — warm taupe */
 
-    --line-on-cream: rgba(26, 19, 13, 0.12);
     --line-on-black: rgba(240, 233, 219, 0.10);
     --line-strong: rgba(240, 233, 219, 0.22);
 
     /* gold award accent — the yellow of the palette, used as a real block fill */
     --gold: #f0b429;
     --gold-ink: #3a2602; /* text on gold */
-    --gold-deep: #b3811a;
 
     /* --- the four stat axes: used EVERYWHERE, never re-mapped --- */
     --stat-money: #1f9d55; /* box office / cash — deep bill-green, reserved for money */
     --stat-money-ink: #eafff2;
     --stat-crowd: #ff6a3d; /* mainstream acclaim — warm ticket-orange */
-    --stat-crowd-ink: #2a0f06;
     --stat-critic: #3aabff; /* critical / arty acclaim */
-    --stat-critic-ink: #06263a;
     --stat-legacy: #f0b429; /* legacy (gold) */
-    --stat-legacy-ink: #3a2602;
 
     /* vision preservation is cream — it visibly chips away */
     --vision: #f0e9db;
@@ -85,7 +78,6 @@
     --font-genre-war: "Black Ops One", var(--font-display);
     --font-genre-musical: "Bungee", var(--font-display);
 
-    --radius: 0px; /* everything is square */
     --notch: 9px; /* corner cut on commit/spend buttons — a distinct SHAPE from square nav */
 
     --maxw: 1280px; /* app shell width */

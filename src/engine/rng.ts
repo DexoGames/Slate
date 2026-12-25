@@ -31,15 +31,6 @@ export function pick<T>(rng: Rng, arr: readonly T[]): T {
   return arr[int(rng, 0, arr.length - 1)];
 }
 
-export function shuffle<T>(rng: Rng, arr: readonly T[]): T[] {
-  const out = arr.slice();
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = int(rng, 0, i);
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
-
 export function chance(rng: Rng, p: number): boolean {
   return next(rng) < p;
 }
@@ -52,14 +43,9 @@ export function normal(rng: Rng, mu = 0, sigma = 1): number {
   return mu + sigma * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
 }
 
-/** multiplicative lognormal factor with median 1 (mean e^{σ²/2} > 1) */
-export function lognormalFactor(rng: Rng, sigma: number): number {
-  return Math.exp(normal(rng, 0, sigma));
-}
-
 /**
  * Multiplicative lognormal factor with MEAN exactly 1 (median e^{−σ²/2} < 1).
- * The plain lognormal above skews the average upward, so a film's realised
+ * A median-1 lognormal would skew the average upward, so a film's realised
  * money systematically beats its forecast centre — "the average isn't the
  * average." Subtracting σ²/2 pins the mean to 1 so the forecast is honest and
  * the upside is a genuine tail, not a free bias.

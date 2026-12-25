@@ -136,12 +136,6 @@ export const IconReel = (p: P) => (
   </svg>
 );
 
-export const IconHandshake = (p: P) => (
-  <svg {...base(p)}>
-    <path d="M2 8l5-3 5 4 5-4 5 3M4 9v7l8 6 8-6V9M9 13l3 3 3-3" />
-  </svg>
-);
-
 export const IconFlame = (p: P) => (
   <svg {...base(p)}>
     <path d="M12 2c1 4-5 6-5 12a5 5 0 0 0 10 0c0-3-1.5-4.5-2.5-6-1 1.5-1.5 2-2.5 2 .5-3 .5-5 0-8z" />
@@ -170,13 +164,6 @@ export const IconChevron = (p: P) => (
 export const IconClose = (p: P) => (
   <svg {...base(p)}>
     <path d="M5 5l14 14M19 5L5 19" />
-  </svg>
-);
-
-export const IconInfo = (p: P) => (
-  <svg {...base(p)}>
-    <rect x="3" y="3" width="18" height="18" />
-    <path d="M12 8v.01M12 11v6" />
   </svg>
 );
 

@@ -35,7 +35,6 @@ export function mintFranchise(rng: Rng, ids: { counter: number }, film: Film): F
     expectation: r.crowdScore,
     fatigue: 0,
     instalments: [film.id],
-    sourceFilmId: film.id,
   };
 }
 

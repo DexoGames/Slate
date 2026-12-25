@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Panel, SectionTitle, StatChip } from "../../components/Bits/Bits";
 import { Button } from "../../components/Button/Button";
 import { Commitments } from "../../components/Commitments/Commitments";
@@ -6,7 +6,12 @@ import { DistributionPanel } from "../../components/DistributionPanel/Distributi
 import { GenreTitle } from "../../components/GenreTitle/GenreTitle";
 import { VisionMeter } from "../../components/VisionMeter/VisionMeter";
 import { StagePips } from "../../components/StagePips/StagePips";
-import { canAfford, estimateCommitments } from "../../engine/economy";
+import {
+  canAfford,
+  demandCosts,
+  estimateCommitments,
+  releaseCost,
+} from "../../engine/economy";
 import { estimateOutcomes } from "../../engine/distribution";
 import { franchiseOf } from "../../engine/franchise";
 import { filmNeedsAction } from "../../engine/needs";
@@ -18,9 +23,10 @@ import {
   minBudgetFor,
   schedulePressure,
 } from "../../engine/schedule";
-import { directorOf } from "../../engine/season";
+import { inFlightCount, productionSlots } from "../../engine/score";
+import { directorOf, sameSeason } from "../../engine/season";
 import { GENRE_LABELS, GENRE_NORMS, TUNING } from "../../engine/tuning";
-import { computeHype } from "../../engine/publicity";
+import { brandEffects, computeHype } from "../../engine/publicity";
 import type {
   DeRiskingState,
   Film,
@@ -29,7 +35,7 @@ import type {
   ReleaseStrategy,
   SeasonStamp,
 } from "../../engine/types";
-import { filmVision } from "../../engine/vision";
+import { filmVision, releaseVisionHits } from "../../engine/vision";
 import {
   IconActor,
   IconCalendar,
@@ -100,20 +106,17 @@ function Development({
   const [bond, setBond] = useState(false);
 
   // moving the days slider can raise the budget floor — pull budget up to meet it
-  const changeDays = (d: number) => {
+  const changeDays = (value: number) => {
+    const d = Math.max(value, minDays ?? 0);
     setDays(d);
     const mb = Math.ceil(minBudgetFor(film.genre, d, film.script.budgetTarget));
     if (budget < mb) setBudget(mb);
   };
 
-  const draft = useMemo(
-    () => ({ ...film, budget, shootingDays: days }),
-    [film, budget, days],
-  );
+  const draft = { ...film, budget, shootingDays: days, overruns: film.overruns + demandCosts(film) };
   const director = perceivedDirector(game, directorOf(game, film));
-  const estimate = useMemo(
-    () => estimateOutcomes(perceivedFilm(game, draft), director, game.rivals, game.trends, franchiseOf(game, film)),
-    [draft, director, game],
+  const estimate = estimateOutcomes(
+    perceivedFilm(game, draft), director, game.rivals, game.trends, franchiseOf(game, film), brandEffects(game, film),
   );
   const pressure = schedulePressure(draft);
   const unhurried = isUnhurried(draft);
@@ -121,11 +124,10 @@ function Development({
 
   const bondCost = bond ? Math.round(budget * TUNING.completionBondPct * 10) / 10 : 0;
   const canGreenlight = !!film.directorId && film.cast.length > 0;
-  const total = budget + bondCost;
-  const commitments = estimateCommitments(game, film, {
-    budget: budget + bondCost,
-    marketing: Math.round(budget * 0.4),
-  });
+  const total = budget + bondCost + demandCosts(film);
+  const slotsFull = inFlightCount(game) >= productionSlots(game.studio.legacyPoints);
+  const overrides = { budget: budget + bondCost, marketing: Math.round(budget * 0.4) };
+  const commitments = estimateCommitments(game, film, overrides);
   const passes = film.script.rewrites.length;
   const nextPassIdx = Math.min(passes, TUNING.rewriteCoherence.length - 1);
   const nextCoh = TUNING.rewriteCoherence[nextPassIdx];
@@ -216,30 +218,26 @@ function Development({
           <SliderRow
             label="BUDGET"
             value={budget}
-            min={Math.max(2, minBudget)}
+            min={minBudget}
             max={Math.round(norm.budget * 2.2)}
-            step={1}
-            onChange={(v) => setBudget(Math.max(v, minBudget))}
-            fmt={(v) => fmtMoney(v)}
+            onChange={(v) => setBudget(Math.max(v, floor ?? 0))}
+            fmt={fmtMoney}
             marks={[
               { at: film.script.budgetTarget, label: "script wants" },
               ...(floor ? [{ at: floor, label: "promised floor" }] : []),
             ]}
-            floor={floor}
           />
           <SliderRow
             label="SHOOTING DAYS"
             value={days}
             min={Math.round(norm.days * 0.5)}
-            max={Math.round(norm.days * 1.5)}
-            step={1}
+            max={Math.max(Math.round(norm.days * 1.5), minDays ?? 0)}
             onChange={changeDays}
             fmt={(v) => `${v}d`}
             marks={[
               { at: norm.days, label: "genre norm" },
               ...(minDays ? [{ at: minDays, label: "promised days" }] : []),
             ]}
-            floor={minDays}
           />
           {/* always rendered with reserved height so the crunch/unhurried note
               never pushes GREENLIGHT down when it appears (§UI) */}
@@ -272,7 +270,7 @@ function Development({
             <Button
               variant="spend"
               onClick={() => onGreenlight(budget, days, bond)}
-              disabled={!canGreenlight || !canAfford(game, total)}
+              disabled={!canGreenlight || slotsFull || !canAfford(game, total)}
             >
               GREENLIGHT ▸
             </Button>
@@ -289,6 +287,9 @@ function Development({
           {!canGreenlight && (
             <p className={styles.greenlightHint}>Needs a director and a cast first.</p>
           )}
+          {canGreenlight && slotsFull && (
+            <p className={styles.greenlightHint}>Every production slot is busy.</p>
+          )}
         </Panel>
 
         <button className={styles.abandon} onClick={onAbandon}>
@@ -297,11 +298,7 @@ function Development({
       </div>
       <div className={styles.right}>
         <DistributionPanel estimate={estimate} />
-        <Commitments
-          game={game}
-          film={film}
-          overrides={{ budget: budget + bondCost, marketing: Math.round(budget * 0.4) }}
-        />
+        <Commitments game={game} film={film} overrides={overrides} />
         <Panel>
           <VisionMeter
             value={filmVision(film)}
@@ -320,35 +317,29 @@ function SliderRow({
   value,
   min,
   max,
-  step,
   onChange,
   fmt,
   marks,
-  floor,
 }: {
   label: string;
   value: number;
   min: number;
   max: number;
-  step: number;
   onChange: (v: number) => void;
   fmt: (v: number) => string;
   marks: { at: number; label: string }[];
-  floor?: number;
 }) {
-  const belowFloor = floor !== undefined && value < floor;
   return (
     <div className={styles.sliderRow}>
       <div className={styles.sliderHead}>
         <span className={styles.sliderLabel}>{label}</span>
-        <b className={cx(belowFloor && styles.belowFloor)}>{fmt(value)}</b>
+        <b>{fmt(value)}</b>
       </div>
       <div className={styles.sliderTrackWrap}>
         <input
           type="range"
           min={min}
           max={max}
-          step={step}
           value={value}
           onChange={(e) => onChange(Number(e.target.value))}
           className={styles.slider}
@@ -359,7 +350,6 @@ function SliderRow({
               key={m.label}
               className={styles.mark}
               style={{ left: `${((m.at - min) / (max - min)) * 100}%` }}
-              title={m.label}
             />
           ))}
         </div>
@@ -393,39 +383,26 @@ function Post({ game, film, onBack, onSchedule, onAbandon, onFestival }: Props) 
   });
   const chosen = windows[seasonOffset - 1];
 
-  const draft: Film = useMemo(
-    () => ({
-      ...film,
-      deRisking: dr,
-      marketing,
-      release: { season: chosen, strategy, posture },
-    }),
-    [film, dr, marketing, chosen, strategy, posture],
-  );
+  const cost = releaseCost(film, dr, posture, marketing);
+  // what LOCK THE DATE would record, so vision and forecast move with the toggles
+  const draft: Film = {
+    ...film,
+    deRisking: dr,
+    marketing,
+    release: { season: chosen, strategy, posture },
+    visionLedger: [...film.visionLedger, ...releaseVisionHits(film, dr, strategy)],
+    overruns: Math.round((film.overruns + cost - marketing) * 10) / 10,
+  };
   const hype = computeHype(draft, posture, marketing, franchiseOf(game, film));
   const director = perceivedDirector(game, directorOf(game, film));
-  const estimate = useMemo(
-    () => estimateOutcomes(perceivedFilm(game, draft), director, game.rivals, game.trends, franchiseOf(game, film)),
-    [draft, director, game],
+  const estimate = estimateOutcomes(
+    perceivedFilm(game, draft), director, game.rivals, game.trends, franchiseOf(game, film), brandEffects(game, film),
   );
 
   const t = TUNING;
-  let cost = marketing * t.hype.postureCost[posture];
-  if (dr.testScreeningHeld) cost += t.testScreeningCost;
-  if (dr.notesImplemented === "minor") cost += t.notesCost.minor;
-  if (dr.notesImplemented === "major") cost += t.notesCost.major;
-  if (dr.studioReshoots) cost += film.budget * t.reshootsBudgetPct;
-  if (dr.focusMarketing) cost += marketing * t.focusMarketingPct;
-  cost = Math.round(cost * 10) / 10;
-
-  const competition = game.rivals.flatMap((r) =>
-    r.slate.filter(
-      (f) =>
-        !f.released &&
-        f.releaseSeason.year === chosen.year &&
-        f.releaseSeason.season === chosen.season,
-    ),
-  );
+  const rivalsIn = (w: SeasonStamp) =>
+    game.rivals.flatMap((r) => r.slate.filter((f) => !f.released && sameSeason(f.releaseSeason, w)));
+  const competition = rivalsIn(chosen);
 
   const tool = (
     label: string,
@@ -542,7 +519,6 @@ function Post({ game, film, onBack, onSchedule, onAbandon, onFestival }: Props) 
             value={marketing}
             min={1}
             max={Math.round(film.budget * 1.5) + 5}
-            step={1}
             onChange={setMarketing}
             fmt={fmtMoney}
             marks={[{ at: Math.round(film.budget * 0.5), label: "half the budget" }]}
@@ -605,14 +581,7 @@ function Post({ game, film, onBack, onSchedule, onAbandon, onFestival }: Props) 
           )}
           <div className={styles.windows}>
             {windows.map((w, i) => {
-              const comp = game.rivals.flatMap((r) =>
-                r.slate.filter(
-                  (f) =>
-                    !f.released &&
-                    f.releaseSeason.year === w.year &&
-                    f.releaseSeason.season === w.season,
-                ),
-              ).length;
+              const comp = rivalsIn(w).length;
               // projected opening in THIS window, all else equal
               const windowEst = estimateOutcomes(
                 perceivedFilm(game, { ...draft, release: { season: w, strategy, posture } }),
@@ -620,6 +589,7 @@ function Post({ game, film, onBack, onSchedule, onAbandon, onFestival }: Props) 
                 game.rivals,
                 game.trends,
                 franchiseOf(game, film),
+                brandEffects(game, film),
               );
               return (
                 <button
@@ -688,9 +658,8 @@ function Post({ game, film, onBack, onSchedule, onAbandon, onFestival }: Props) 
 
 function Status({ game, film, onBack, onAbandon }: Props) {
   const director = perceivedDirector(game, directorOf(game, film));
-  const estimate = useMemo(
-    () => estimateOutcomes(perceivedFilm(game, film), director, game.rivals, game.trends, franchiseOf(game, film)),
-    [film, director, game],
+  const estimate = estimateOutcomes(
+    perceivedFilm(game, film), director, game.rivals, game.trends, franchiseOf(game, film), brandEffects(game, film),
   );
   return (
     <div className={styles.grid}>
@@ -723,7 +692,7 @@ function Status({ game, film, onBack, onAbandon }: Props) {
             </ul>
           )}
         </Panel>
-        {(film.stage === "production" || film.stage === "post") && (
+        {film.stage === "production" && (
           <button className={styles.abandon} onClick={onAbandon}>
             SHUT IT DOWN · WRITE OFF {fmtMoney(film.talentCost + film.budget + film.overruns)}
           </button>
@@ -772,9 +741,11 @@ function Header({
     sel?.collapseToEnd();
   }, [editing]);
 
-  const commit = (raw: string) => {
+  const commit = (el: HTMLElement) => {
+    const raw = el.textContent ?? "";
     const t = raw.replace(/\s+/g, " ").trim().slice(0, MAX_TITLE);
-    if (t && t !== film.title) onRename?.(t);
+    if (!t) el.textContent = film.title;
+    else if (t !== film.title) onRename?.(t);
     setEditing(false);
   };
 
@@ -814,7 +785,7 @@ function Header({
                 ? (e) => {
                     if (e.key === "Enter") {
                       e.preventDefault();
-                      commit(e.currentTarget.textContent ?? "");
+                      commit(e.currentTarget);
                     } else if (e.key === "Escape") {
                       e.preventDefault();
                       e.currentTarget.textContent = film.title;
@@ -823,7 +794,7 @@ function Header({
                   }
                 : undefined
             }
-            onBlur={editing ? (e) => commit(e.currentTarget.textContent ?? "") : undefined}
+            onBlur={editing ? (e) => commit(e.currentTarget) : undefined}
           >
             {film.title}
           </GenreTitle>

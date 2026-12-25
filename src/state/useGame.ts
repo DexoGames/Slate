@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer } from "react";
+import { useEffect, useReducer } from "react";
 import type { GameState } from "../engine/types";
 import { gameReducer, type Action } from "./gameReducer";
 import { loadGame, saveGame } from "./persistence";
@@ -7,7 +7,7 @@ import { loadGame, saveGame } from "./persistence";
 type Shell = { game: GameState | null };
 
 function shellReducer(shell: Shell, action: Action): Shell {
-  if (action.type === "NEW_GAME" || action.type === "LOAD") {
+  if (action.type === "NEW_GAME") {
     return { game: gameReducer(shell.game ?? ({} as GameState), action) };
   }
   if (!shell.game) return shell;
@@ -24,8 +24,5 @@ export function useGame() {
     if (shell.game) saveGame(shell.game);
   }, [shell.game]);
 
-  return useMemo(
-    () => ({ game: shell.game, dispatch: dispatch as (a: Action) => void }),
-    [shell.game],
-  );
+  return { game: shell.game, dispatch: dispatch as (a: Action) => void };
 }

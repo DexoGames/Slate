@@ -220,10 +220,6 @@
     color: var(--bone);
 }
 
-.belowFloor {
-    color: var(--danger);
-}
-
 .sliderTrackWrap {
     position: relative;
 }

@@ -4,6 +4,19 @@
  * interpreted by the season reducer.
  */
 
+export interface EventBranch {
+  label: string;
+  effect: string; // human-readable cost line
+  cash?: number; // $M cost (negative = cost)
+  eBonus?: number;
+  ePenalty?: number;
+  vp?: number;
+  sigma?: number; // added to the release roll's spread
+  relationship?: number; // with the director
+  leadRelationship?: number;
+  days?: number; // buy shooting days back (relieves crunch pressure)
+}
+
 export interface ProductionEventDef {
   id: string;
   title: string;
@@ -16,27 +29,8 @@ export interface ProductionEventDef {
   crunchOnly?: number;
   /** only fires when a billed pair's chemistry ≤ this (negative); §7 */
   needsBadChemistry?: number;
-  trust: {
-    label: string;
-    effect: string; // human-readable cost line
-    cash?: number; // $M cost (negative = cost)
-    eBonus?: number;
-    ePenalty?: number;
-    vp?: number;
-    sigma?: number; // note: applied as production wobble, not release sigma
-    relationship?: number;
-    days?: number; // buy shooting days back (relieves crunch pressure)
-  };
-  protect: {
-    label: string;
-    effect: string;
-    cash?: number;
-    eBonus?: number;
-    ePenalty?: number;
-    vp?: number;
-    relationship?: number;
-    days?: number;
-  };
+  trust: EventBranch;
+  protect: EventBranch;
   /** if true, completion bond absorbs the cash cost of either branch */
   bondable?: boolean;
 }
@@ -47,14 +41,14 @@ export const PRODUCTION_EVENTS: ProductionEventDef[] = [
     title: "TEN MORE DAYS",
     body: "The director wants ten more days to reshoot the ending they now describe as “a betrayal of the whole film.” The crew is on overtime.",
     trust: { label: "Give them the days", effect: "-$4M · execution may rise", cash: -4, eBonus: 5 },
-    protect: { label: "Wrap on schedule", effect: "-8 Vision · forecast narrows", vp: -8, eBonus: 0 },
+    protect: { label: "Wrap on schedule", effect: "-8 Vision · forecast narrows", vp: -8, sigma: -2 },
   },
   {
     id: "feud",
     title: "STAR VS. DIRECTOR",
     body: "Your lead and your director are communicating exclusively through a baffled first AD. One of them called the other “a hat with opinions.”",
     needsTemperament: 55,
-    trust: { label: "Back the director", effect: "Lead relationship -15", relationship: -15, eBonus: 3 },
+    trust: { label: "Back the director", effect: "Lead relationship -15", leadRelationship: -15, eBonus: 3 },
     protect: { label: "Back the star", effect: "-10 Vision · director remembers this", vp: -10, relationship: -8 },
   },
   {
@@ -62,7 +56,7 @@ export const PRODUCTION_EVENTS: ProductionEventDef[] = [
     title: "THE CUT LEAKS",
     body: "Twelve minutes leaked online. The internet has decided the film is either a masterpiece or unreleasable, depending on the thread.",
     trust: { label: "“They'll get it in context”", effect: "Forecast widens slightly", sigma: 2 },
-    protect: { label: "Recut the act now", effect: "-$3M · -12 Vision · narrows", cash: -3, vp: -12 },
+    protect: { label: "Recut the act now", effect: "-$3M · -12 Vision · narrows", cash: -3, vp: -12, sigma: -2 },
   },
   {
     id: "weather",
@@ -78,7 +72,7 @@ export const PRODUCTION_EVENTS: ProductionEventDef[] = [
     body: "Your lead has been in character for six weeks, including at a parents' evening and one deposition. The performance is remarkable. The set is terrified.",
     needsTemperament: 65,
     trust: { label: "Let it ride", effect: "Execution up · drama risk up", eBonus: 4, sigma: 2 },
-    protect: { label: "Send in the producer", effect: "-6 Vision · lead sulks", vp: -6, relationship: -6 },
+    protect: { label: "Send in the producer", effect: "-6 Vision · lead sulks", vp: -6, leadRelationship: -6 },
   },
   {
     id: "overrun",
@@ -93,7 +87,7 @@ export const PRODUCTION_EVENTS: ProductionEventDef[] = [
     title: "A NOTE FROM UPSTAIRS",
     body: "Someone senior watched dailies and asked whether the ending could be “happier, or at least shorter.”",
     trust: { label: "Shred the note", effect: "Nothing happens. The director hears about it anyway. +2 relationship", relationship: 2 },
-    protect: { label: "Pass the note along", effect: "-7 Vision · crowd ceiling nudges up", vp: -7 },
+    protect: { label: "Pass the note along", effect: "-7 Vision", vp: -7 },
   },
   {
     id: "injury",

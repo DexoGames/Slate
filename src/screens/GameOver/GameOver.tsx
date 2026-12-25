@@ -2,15 +2,14 @@ import { useState } from "react";
 import { scenarioById } from "../../data/scenarios";
 import { Panel } from "../../components/Bits/Bits";
 import { Button } from "../../components/Button/Button";
+import { releasedFilms } from "../../engine/score";
 import { TUNING } from "../../engine/tuning";
-import type { Film, GameState } from "../../engine/types";
+import type { GameState } from "../../engine/types";
 import { IconCritic, IconLegacy, IconMoney, IconTrophy } from "../../icons";
 import styles from "./GameOver.module.css";
 
 function shareText(game: GameState): string {
-  const films = game.studio.filmIds
-    .map((id) => game.films[id])
-    .filter((f): f is Film => !!f && f.stage === "released");
+  const films = releasedFilms(game);
   const classics = films.filter(
     (f) => (f.legacy?.finalScore ?? 0) >= TUNING.legacyThresholds.classic,
   ).length;

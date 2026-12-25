@@ -1,7 +1,7 @@
 import { gameReducer } from "../../state/gameReducer";
 import { demandsFor, makeCastSlot } from "../negotiation";
 import { newGame } from "../newGame";
-import { productionSlots } from "../score";
+import { inFlightCount, prestigeTier, productionSlots, releasedFilms } from "../score";
 import { GENRE_NORMS, TUNING } from "../tuning";
 import type { Actor, Director, Film, GameState, Script, SeasonStamp } from "../types";
 import { chance, makeRng, pick, type Rng } from "../rng";
@@ -23,15 +23,11 @@ export type Policy =
   | "nurture"; // signs prospects, long shoots, re-teams pairs
 
 export interface CampaignSummary {
-  policy: Policy;
-  seed: number;
   bankrupt: boolean;
-  yearsSurvived: number;
   finalScore: number;
   legacyPoints: number;
   lifetimeProfit: number;
   released: number;
-  classics: number;
   highBoth: number;
   bestFilmLegacy: number;
 }
@@ -106,7 +102,7 @@ function pickDirector(
   const candidates = game.market.directors.filter(
     (d) =>
       d.salary < game.studio.cash * 0.35 &&
-      d.minTier <= tierIndexToTier(game) &&
+      d.minTier <= prestigeTier(game.studio.legacyPoints) &&
       plannedFloor(policy, game, film, d) <= game.studio.cash * 0.5 &&
       // the farmer never opens a negotiation it would have to walk out of:
       // auteurs want a passion project for a sequel, and the farmer won't grant it
@@ -144,19 +140,9 @@ function pickDirector(
   }
 }
 
-function tierIndexToTier(game: GameState): number {
-  let tier = 1;
-  TUNING.tierThresholds.forEach((th, i) => {
-    if (game.studio.legacyPoints >= th) tier = i + 1;
-  });
-  return tier;
-}
-
 function pickCast(rng: Rng, policy: Policy, game: GameState, film: Film) {
-  const affordable = (max: number) =>
-    game.market.actors.filter((a) => a.salary < max).sort(() => 0);
   const budgetForCast = game.studio.cash * 0.35;
-  const pool = affordable(budgetForCast);
+  const pool = game.market.actors.filter((a) => a.salary < budgetForCast);
   if (pool.length === 0) return [];
   const by = (fn: (a: Actor) => number) => [...pool].sort((a, b) => fn(b) - fn(a));
   let ordered: Actor[];
@@ -194,11 +180,10 @@ function pickCast(rng: Rng, policy: Policy, game: GameState, film: Film) {
   }
   const lead = ordered[0];
   const support = ordered.slice(1, 3);
-  const backend = policy === "maxSafety" ? 40 : 0;
-  const cast = [makeCastSlot(lead, film, "lead", backend)];
+  const cast = [makeCastSlot(lead, film, "lead", 0)];
   let spend = cast[0].deal.salary;
   for (const s of support) {
-    const slot = makeCastSlot(s, film, "support", backend);
+    const slot = makeCastSlot(s, film, "support", 0);
     if (spend + slot.deal.salary > budgetForCast) break;
     cast.push(slot);
     spend += slot.deal.salary;
@@ -223,18 +208,9 @@ export function runCampaign(
   seed: number,
   policy: Policy,
   years: number = TUNING.campaignYears,
-  trace?: string[],
 ): GameState {
   const rng = makeRng((seed ^ 0xbadc0de) >>> 0);
   let game = newGame(seed, { kind: "campaign", lengthYears: years });
-  const prevReducer = gameReducer;
-  const step: typeof gameReducer = (g, a) => {
-    const next = prevReducer(g, a);
-    trace?.push(
-      `${a.type}${next === g ? " (NO-OP)" : ""} cash=${next.studio.cash.toFixed(0)} y${next.clock.year}s${next.clock.season}`,
-    );
-    return next;
-  };
 
   let guard = years * 4 * 12; // action budget; prevents infinite loops on logic bugs
   while (!game.gameOver && guard-- > 0) {
@@ -249,16 +225,16 @@ export function runCampaign(
             : chance(rng, 0.5)
               ? "trust"
               : "protect";
-      game = step(game, { type: "RESOLVE_EVENT", filmId: e.filmId, eventId: e.eventId, choice });
+      game = gameReducer(game, { type: "RESOLVE_EVENT", filmId: e.filmId, eventId: e.eventId, choice });
       continue;
     }
     // 2. dismiss ceremonies
     if (game.releaseQueue.length > 0) {
-      game = step(game, { type: "DISMISS_RELEASE" });
+      game = gameReducer(game, { type: "DISMISS_RELEASE" });
       continue;
     }
     if (game.screen === "year-end" && game.yearEnd) {
-      game = step(game, { type: "DISMISS_YEAR_END" });
+      game = gameReducer(game, { type: "DISMISS_YEAR_END" });
       continue;
     }
 
@@ -269,10 +245,7 @@ export function runCampaign(
     const postFilm = game.studio.filmIds
       .map((id) => game.films[id])
       .find((f): f is Film => !!f && f.stage === "post");
-    const inFlight = game.studio.filmIds.filter((id) => {
-      const f = game.films[id];
-      return f && (f.stage === "production" || f.stage === "post" || f.stage === "scheduled");
-    }).length;
+    const inFlight = inFlightCount(game);
 
     if (postFilm) {
       const t = TUNING;
@@ -307,7 +280,7 @@ export function runCampaign(
       const reserve = 2 + t.overheadPerSeason * (seasonsOut + 1);
       const available = (game.studio.cash - toolCost - reserve) / focusFactor;
       const marketing = Math.max(1, Math.min(desired, Math.floor(available)));
-      game = step(game, {
+      game = gameReducer(game, {
         type: "SCHEDULE_RELEASE",
         filmId: postFilm.id,
         deRisking: dr,
@@ -329,7 +302,7 @@ export function runCampaign(
             return { demand, granted: rule === "coin" ? chance(rng, 0.5) : rule };
           });
           const before = game;
-          game = step(game, {
+          game = gameReducer(game, {
             type: "HIRE_DIRECTOR",
             filmId: devFilm.id,
             directorId: director.id,
@@ -339,7 +312,7 @@ export function runCampaign(
           if (game !== before) continue;
         }
         // nobody affordable — advance and hope the market improves
-        game = step(game, { type: "ADVANCE_SEASON" });
+        game = gameReducer(game, { type: "ADVANCE_SEASON" });
         continue;
       }
       if (devFilm.cast.length === 0) {
@@ -347,10 +320,10 @@ export function runCampaign(
         if (cast.length > 0) {
           // nurture locks its prospects to multi-film deals while they're cheap
           const contractActorIds = policy === "nurture" ? cast.map((c) => c.actorId) : undefined;
-          game = step(game, { type: "SET_CAST", filmId: devFilm.id, cast, contractActorIds });
+          game = gameReducer(game, { type: "SET_CAST", filmId: devFilm.id, cast, contractActorIds });
           continue;
         }
-        game = step(game, { type: "ADVANCE_SEASON" });
+        game = gameReducer(game, { type: "ADVANCE_SEASON" });
         continue;
       }
       // greenlight — reserve roughly half the remaining cash for marketing later
@@ -371,7 +344,7 @@ export function runCampaign(
         return f && (f.stage === "production" || f.stage === "scheduled");
       });
       if (game.studio.cash > budget * 1.2 && inFlight < productionSlots(game.studio.legacyPoints)) {
-        game = step(game, {
+        game = gameReducer(game, {
           type: "GREENLIGHT",
           filmId: devFilm.id,
           budget,
@@ -382,10 +355,10 @@ export function runCampaign(
       }
       // can't fund it and no revenue on the way — cut the loss before it bleeds us out
       if (!incoming) {
-        game = step(game, { type: "ABANDON_FILM", filmId: devFilm.id });
+        game = gameReducer(game, { type: "ABANDON_FILM", filmId: devFilm.id });
         continue;
       }
-      game = step(game, { type: "ADVANCE_SEASON" });
+      game = gameReducer(game, { type: "ADVANCE_SEASON" });
       continue;
     }
 
@@ -403,7 +376,7 @@ export function runCampaign(
         );
       if (ip) {
         const before = game;
-        game = step(game, { type: "DEVELOP_SEQUEL", franchiseId: ip.id });
+        game = gameReducer(game, { type: "DEVELOP_SEQUEL", franchiseId: ip.id });
         if (game !== before) continue;
       }
     }
@@ -412,12 +385,12 @@ export function runCampaign(
     if (inFlight < productionSlots(game.studio.legacyPoints) && game.studio.cash > 18) {
       const script = pickScript(rng, policy, game.market.scripts, game.studio.cash);
       if (script) {
-        game = step(game, { type: "BUY_SCRIPT", scriptId: script.id });
+        game = gameReducer(game, { type: "BUY_SCRIPT", scriptId: script.id });
         continue;
       }
     }
 
-    game = step(game, { type: "ADVANCE_SEASON" });
+    game = gameReducer(game, { type: "ADVANCE_SEASON" });
   }
 
   return game;
@@ -427,30 +400,20 @@ export function playCampaign(
   seed: number,
   policy: Policy,
   years: number = TUNING.campaignYears,
-  trace?: string[],
 ): CampaignSummary {
-  const game = runCampaign(seed, policy, years, trace);
-  const films = game.studio.filmIds
-    .map((id) => game.films[id])
-    .filter((f): f is Film => !!f && f.stage === "released");
+  const game = runCampaign(seed, policy, years);
+  const films = releasedFilms(game);
   const lifetimeProfit = films.reduce((s, f) => s + (f.result?.profit ?? 0), 0);
-  const classics = films.filter(
-    (f) => (f.legacy?.finalScore ?? 0) >= TUNING.legacyThresholds.classic,
-  ).length;
   const highBoth = films.filter(
     (f) => (f.result?.crowdScore ?? 0) >= 80 && (f.result?.criticScore ?? 0) >= 80,
   ).length;
 
   return {
-    policy,
-    seed,
     bankrupt: game.gameOver?.reason === "bankrupt",
-    yearsSurvived: game.clock.year,
     finalScore: game.gameOver?.score?.total ?? 0,
     legacyPoints: game.studio.legacyPoints,
     lifetimeProfit,
     released: films.length,
-    classics,
     highBoth,
     bestFilmLegacy: Math.max(0, ...films.map((f) => f.legacy?.finalScore ?? 0)),
   };
