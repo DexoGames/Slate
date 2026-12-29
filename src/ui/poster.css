@@ -26,6 +26,8 @@
 .odd-3 .odd { width: 34cqw; margin: auto 7cqw 4cqw auto; color: var(--g); }
 
 .poster-lead .poster-words, .poster-costar .poster-words, .poster-everyone .poster-words { background: var(--ink); color: var(--cream); }
+.poster-lead, .poster-costar, .poster-everyone { background: var(--ink); }
+.poster-lead .poster-art, .poster-costar .poster-art, .poster-everyone .poster-art { background: var(--g); }
 .poster-lead .title, .poster-costar .title { color: var(--g); }
 
 .poster-marketing { background: var(--accent); color: var(--cream); }
