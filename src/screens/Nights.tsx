@@ -76,7 +76,8 @@ export function Year({ g, act }: { g: GameState; act: (a: Action) => void }) {
   const moved = r.rankBefore - r.rank;
   const rows = league(g);
   return (
-    <main className="page-in year">
+    <main className="page-in year desk">
+      <div className="desk-main">
       <h1>Year {r.year + 1}</h1>
       <div className="year-goals">
         {([["money", IconBank, "Bank", money(r.profit), money(r.target), hitMoney, r.bank], ["art", IconArtists, "Artists", `${r.bestCritics || 0}`, `${r.criticsTarget}`, hitArt, r.artists]] as const).map(([side, I, name, now, goal, hit, by]) => (
@@ -87,7 +88,7 @@ export function Year({ g, act }: { g: GameState; act: (a: Action) => void }) {
           </div>
         ))}
       </div>
-      <Tug bank={g.bank} artists={g.artists} />
+      <div className="year-news">
       <section>
         <h2>Awards</h2>
         <ul className="awards">
@@ -104,13 +105,18 @@ export function Year({ g, act }: { g: GameState; act: (a: Action) => void }) {
           </ul>
         </section>
       )}
+      </div>
+      </div>
+      <div className="desk-side">
+      <Tug bank={g.bank} artists={g.artists} />
       <section>
         <h2>Studios</h2>
         <ol className="ladder" aria-label={`Number ${r.rank} of ${rows.length}`}>
-          {rows.map((x, i) => <li key={x.name} className={cx(x.you && "you")} style={{ height: 118 - i * 15 }} title={x.name}><b>{i + 1}</b>{x.you && moved !== 0 && <Arrows v={moved} />}</li>)}
+          {rows.map((x, i) => <li key={x.name} className={cx(x.you && "you")} style={{ ["--h" as string]: 118 - i * 15 }} title={x.name}><b>{i + 1}</b>{x.you && moved !== 0 && <Arrows v={moved} />}</li>)}
         </ol>
       </section>
       <div className="dock"><div className="dock-in"><span className="dock-note" /><Button tone="main" big onClick={() => act({ type: "next" })}>{g.over ? "See how it ends" : `Start year ${r.year + 2}`}</Button></div></div>
+      </div>
     </main>
   );
 }
@@ -129,7 +135,8 @@ export function Over({ g, onNew }: { g: GameState; onNew: () => void }) {
   const rank = rankOf(g);
   return (
     <main className={cx("over", `over-${o.reason}`)}>
-      <div className="over-in">
+      <div className={cx("over-in", films.length > 0 && "over-two")}>
+        <div className="over-what">
         <span className="night-label">{g.studioName}</span>
         <h1>{end.title}</h1>
         <p>{end.text || (rank === 1 ? "The biggest studio in town" : `Number ${rank} of ${league(g).length} studios`)}</p>
@@ -137,6 +144,8 @@ export function Over({ g, onNew }: { g: GameState; onNew: () => void }) {
           <div className="money"><b>{s.money}</b><span>Money</span></div><i>×</i>
           <div className="art"><b>{s.art}</b><span>Art</span></div><i>=</i>
           <div className="sum-total"><b>{s.total}</b><span>{s.grade}</span></div>
+        </div>
+          <Button tone="main" big wide onClick={onNew}>Back to the start</Button>
         </div>
         {films.length > 0 && (
           <section>
@@ -149,7 +158,6 @@ export function Over({ g, onNew }: { g: GameState; onNew: () => void }) {
             </ul>
           </section>
         )}
-        <Button tone="main" big wide onClick={onNew}>Back to the start</Button>
       </div>
     </main>
   );

@@ -73,6 +73,7 @@ export function Find({ g, act, back }: { g: GameState; act: (a: Action) => void;
       </section>
       {look && (
         <Sheet
+          wide
           title={look.title}
           head={<h2 style={genreColour(look.genre)} className="look-title"><Title genre={look.genre}>{look.title}</Title></h2>}
           onClose={() => setLook(null)}

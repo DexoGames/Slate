@@ -1,3 +1,5 @@
+.edit .steps { order: -2; }
+.edit .preview { order: -1; }
 .steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 14px; }
 .steps button { display: grid; justify-items: center; gap: 5px; padding: 10px 0 9px; border: 0; background: var(--black-soft); color: var(--bone-faint); font-weight: 800; font-size: 0.85rem; line-height: 1; cursor: pointer; clip-path: var(--wonk-small); }
 .steps .past { color: var(--good); }
@@ -87,3 +89,20 @@
 .date-rivals .same i { outline: 3px solid var(--bad); clip-path: none; }
 .dock-look { flex: 1; min-width: 0; }
 .dock-look b { display: block; margin-bottom: 9px; font-family: var(--font-display); font-weight: 400; font-size: 1.5rem; line-height: 1; letter-spacing: -0.02em; }
+@media (min-width: 960px) {
+    .steps { gap: 8px; margin-bottom: 24px; }
+    .steps button { grid-auto-flow: column; justify-content: center; align-items: center; gap: 9px; padding: 14px 0; font-size: 1rem; }
+    .edit .preview { order: 0; margin: 14px 0 0; }
+    .strip { grid-template-columns: 1fr 1fr; gap: 12px; }
+    .ending-art { height: 210px; }
+    .ending-art svg { width: 96px; height: 96px; }
+    .routes { gap: 12px; }
+    .routes button { gap: 16px; padding: 46px 4px 34px; }
+    .routes button > svg { width: 74px; height: 74px; }
+    .routes b { font-size: 1.2rem; }
+    .dates { gap: 12px; }
+    .dates button { min-height: 190px; padding: 20px 22px; }
+    .date-head > b { font-size: 2rem; }
+    .pitches { gap: 16px; }
+    .dock-look { flex: none; }
+}

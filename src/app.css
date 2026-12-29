@@ -25,7 +25,7 @@
 .notice.bad { background: #ff8477; }
 
 .page-in { max-width: 760px; margin: 0 auto; padding: 18px var(--gutter) calc(124px + var(--safe-b)); }
-:where(.page-in) > section { margin-top: 34px; }
+:where(.page-in, .desk-main, .desk-side) > section { margin-top: 34px; }
 :where(.page-in) h1 { font-size: 2.1rem; }
 :where(.page-in) h2 { font-size: 1.45rem; margin-bottom: 14px; }
 :where(.page-in, .sheet) h3 { font-size: 1.15rem; }
@@ -67,3 +67,28 @@
 .howto-art .low { color: var(--bad); }
 .howto p { font-weight: 700; line-height: 1.35; }
 .wrapped-reel { width: 100%; }
+
+/* Every playing screen is a main area and a side panel. On a phone they run into one column;
+   on a computer the panel holds the numbers and the one big button. */
+.desk { display: flex; flex-direction: column; }
+.desk-main, .desk-side { display: contents; }
+.side-poster { display: none; }
+@media (min-width: 960px) {
+    .page-in { max-width: var(--wide); padding: 20px var(--gutter) 40px; }
+    .desk { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 27vw, 360px); gap: 26px; }
+    .desk-main { display: block; min-width: 0; }
+    .desk-side { display: flex; flex-direction: column; padding: 20px 20px 22px; background: var(--black-soft); clip-path: var(--wonk-big); }
+    .desk-side:has(.dock, .pick-one) { min-height: min(620px, 100dvh - 122px); }
+    .desk-side > section:first-child { margin-top: 0; }
+    .side-poster { display: block; }
+    .side-poster .poster { aspect-ratio: 1 / 0.92; }
+    .side-poster .poster-tag { display: none; }
+    .desk-side .dock { position: sticky; inset: auto; bottom: 0; margin: auto -20px -22px; padding: 18px 20px 22px; background: var(--black-soft); clip-path: none; animation: none; }
+    .desk-side .dock-in { flex-direction: column; align-items: stretch; max-width: none; }
+    .desk-side .dock .btn { width: 100%; }
+    .tabs { width: fit-content; }
+    .tabs button { flex: none; min-width: 116px; }
+}
+@media (min-width: 760px) { .howto { grid-template-columns: 1fr 1fr; gap: 12px 24px; } .howto li:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+/* on a big monitor everything grows, so it doesn't sit in a corner of the screen */
+@media (min-width: 1700px) and (min-height: 900px) { .hud-in, .page-in, .night-in, .over-in { zoom: 1.2; } }

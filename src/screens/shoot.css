@@ -4,12 +4,15 @@
 .q3 { --q: #ffc94d; --q-ink: #161211; }
 
 .shoot { overflow-x: clip; }
-.setbar { margin: 0 0 24px; }
 .reel { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .reel span { display: grid; place-items: center; height: 50px; background: var(--black-soft); clip-path: var(--wonk-small); }
 .reel span[class*="q"] { background: var(--q); color: var(--q-ink); }
 .reel .now { background: var(--cream); color: var(--ink); }
-.setbar-row { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
+.shoot .reel { order: -3; }
+.setbar-row { order: -2; display: flex; justify-content: space-between; align-items: center; margin: 14px 0 24px; }
+.today { order: -1; }
+.hand, .overtime { order: 1; }
+.pick-one, .set-faces { display: none; }
 .takes { display: flex; align-items: center; gap: 4px; }
 .takes i { width: 8px; height: 20px; background: var(--bone-faint); clip-path: var(--wonk-small); }
 .takes svg { margin-right: 5px; }
@@ -50,7 +53,7 @@
 
 .dock-shoot { animation: rise 0.18s ease; }
 .dock-shoot .dock-in { display: grid; gap: 8px; justify-content: stretch; }
-@media (min-width: 640px) { .dock-shoot .dock-in:has(button + button) { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 640px) and (max-width: 959px) { .dock-shoot .dock-in:has(button + button) { grid-template-columns: 1fr 1fr; } }
 .shoot-with { display: flex; align-items: center; gap: 14px; padding: 0 14px 0 0; border: 0; background: var(--accent); color: var(--accent-ink); text-align: left; cursor: pointer; clip-path: var(--wonk); }
 .shoot-with:hover { background: var(--accent-deep); }
 .shoot-with .portrait { width: 66px; clip-path: none; }
@@ -68,12 +71,37 @@
 .take-n b { display: block; font-size: 1.1rem; line-height: 1.2; }
 .take h2 { margin: 16px 0 10px; font-size: clamp(4.6rem, 25vw, 7rem); line-height: 0.78; letter-spacing: -0.05em; }
 .take p { font-weight: 700; }
-.take > .bars { max-width: 330px; margin: 18px 0 22px; }
-.take > .bars > span { color: var(--q-ink); }
-.take > .bars i { height: 10px; background: rgb(0 0 0 / 0.16); }
-.take > .bars b { background: var(--ink); }
+.take-do > .bars { max-width: 330px; margin: 18px 0 22px; }
+.take-do > .bars > span { color: var(--q-ink); }
+.take-do > .bars i { height: 10px; background: rgb(0 0 0 / 0.16); }
+.take-do > .bars b { background: var(--ink); }
 .take-buttons { display: flex; gap: 10px; }
 .take-buttons .btn { flex: 1; padding-inline: 10px; }
 .take-buttons .btn-plain { background: var(--ink); color: var(--bone); }
 .take-again { display: grid; gap: 11px; margin-top: 14px; padding: 14px; background: rgb(22 18 17 / 0.92); clip-path: var(--wonk-small); }
+@media (min-width: 960px) {
+    .reel { gap: 10px; }
+    .reel span { height: 76px; }
+    .today { margin: 26px 0 16px; }
+    .today-now b { font-size: 2.1rem; }
+    .hand { grid-template-columns: 1fr 1fr; gap: 14px; }
+    .scene { gap: 14px; padding: 18px 22px 20px; }
+    .scene-title { font-size: 1.25rem; }
+    .setbar-row { display: grid; gap: 18px; margin: 0; }
+    .takes i { flex: 1; max-width: 18px; height: 34px; }
+    .takes svg { width: 26px; height: 26px; }
+    .tension { gap: 8px; }
+    .tension svg { width: 27px; height: 27px; }
+    .asked { display: grid; gap: 12px; margin: 26px 0 0; }
+    .pick-one { display: grid; place-items: center; min-height: 150px; margin-top: auto; background: var(--black); color: var(--bone-faint); font-weight: 800; clip-path: var(--wonk); }
+    .shoot .overtime { margin: 24px 0 0; background: var(--black-soft-2); }
+    .no-takes { padding: 34px; }
+    .shoot .take, .shoot .decide { margin-top: 26px; }
+    .take { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; align-items: center; padding: 34px 34px 38px; }
+    .take .take-top .portrait { width: 130px; }
+    .take h2 { margin: 28px 0 18px; font-size: clamp(5.6rem, 9.6vw, 8.6rem); }
+    .take-buttons .btn { white-space: nowrap; }
+    .set-faces { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 22px; }
+    .take .bars { max-width: none; }
+}
 @keyframes slap { from { transform: scale(1.08) rotate(-1.2deg); opacity: 0; } }

@@ -86,22 +86,26 @@ export function Edit({ g, f, act, back }: { g: GameState; f: Film; act: (a: Acti
   const stop = block[step];
   const look = step >= 2 ? forecast(g, f, plan) : null;
   return (
-    <main className="page-in edit" style={genreColour(f.genre)}>
+    <main className="page-in edit desk" style={genreColour(f.genre)}>
+      <div className="desk-main">
       <nav className="steps" aria-label="Finishing the film">
         {STEPS.map(({ name, Icon }, i) => (
           <button key={name} type="button" className={cx(i === step && "on", i < step && "past")} aria-current={i === step ? "step" : undefined} onClick={() => go(i)}><Icon size={22} /><span>{name}</span></button>
         ))}
       </nav>
-      <button type="button" className="preview" onClick={() => setWhy(true)} aria-label="See what makes these scores">
-        <Duo crowd={s.crowd} critics={s.critics} blur={f.tested ? undefined : 8} />
-      </button>
-
       {step === 0 && <Cut g={g} f={f} act={act} />}
       {step === 1 && <EndingStep g={g} f={f} act={act} />}
       {step === 2 && <PosterStep g={g} f={f} act={act} />}
       {step === 3 && <WhereStep g={g} f={f} act={act} route={route} setRoute={pickRoute} campaign={campaign} setCampaign={setCampaign} risky={forecast(g, f, plan).crowd < T.loudBar} />}
       {step === 4 && <WhenStep g={g} f={f} act={act} route={route} dates={dates} when={when} setWhen={setWhen} ok={dateOk} />}
 
+      </div>
+
+      <div className="desk-side">
+      <div className="side-poster"><PosterArt film={f} /></div>
+      <button type="button" className="preview" onClick={() => setWhy(true)} aria-label="See what makes these scores">
+        <Duo crowd={s.crowd} critics={s.critics} blur={f.tested ? undefined : 8} />
+      </button>
       <div className="dock">
         <div className="dock-in">
           {look ? (
@@ -109,6 +113,8 @@ export function Edit({ g, f, act, back }: { g: GameState; f: Film; act: (a: Acti
           ) : <Halves n={f.compromises} />}
           <Button tone="main" big disabled={!!stop} onClick={() => { if (step < 4) return go(step + 1); act({ type: "release", filmId: f.id, ...plan }); back(); }}>{stop ?? (step < 4 ? "Next" : "Release it")}</Button>
         </div>
+      </div>
+
       </div>
 
       {why && (

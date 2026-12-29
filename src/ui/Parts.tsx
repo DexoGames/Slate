@@ -219,7 +219,7 @@ export function Lines({ lines, side, cash, first }: { lines: Line[]; side: "mone
 }
 
 /** a panel over the page: from the bottom on a phone, in the middle on a computer */
-export function Sheet({ title, head, onClose, children, foot }: { title: string; head?: ReactNode; onClose?: () => void; children: ReactNode; foot?: ReactNode }) {
+export function Sheet({ title, head, onClose, children, foot, wide }: { wide?: boolean; title: string; head?: ReactNode; onClose?: () => void; children: ReactNode; foot?: ReactNode }) {
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose?.();
     window.addEventListener("keydown", esc);
@@ -232,7 +232,7 @@ export function Sheet({ title, head, onClose, children, foot }: { title: string;
   }, [onClose]);
   return (
     <div className="sheet-back" onClick={(e) => e.target === e.currentTarget && onClose?.()}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={title}>
+      <div className={cx("sheet", wide && "sheet-wide")} role="dialog" aria-modal="true" aria-label={title}>
         <header className="sheet-head">
           {head ?? <h2>{title}</h2>}
           {onClose && <button type="button" className="sheet-close" onClick={onClose} aria-label="Close"><IconClose size={18} /></button>}

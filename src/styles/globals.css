@@ -48,7 +48,7 @@
     --wonk-big: polygon(0 3px, 100% 0, calc(100% - 2.5px) 100%, 2.5px calc(100% - 2px));
     --wonk-big-2: polygon(2.5px 0, 100% 3px, calc(100% - 2px) calc(100% - 2.5px), 0 100%);
 
-    --wide: 1040px;
+    --wide: clamp(960px, 88vw, 1340px);
     --gutter: 16px;
     --safe-b: env(safe-area-inset-bottom, 0px);
 }

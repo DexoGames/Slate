@@ -62,3 +62,9 @@
 .picks > button.on { background: var(--cream); color: var(--ink); }
 .picks .title { font-size: 1.35rem; }
 .pitch-line { margin-top: 20px; color: var(--bone-dim); line-height: 1.4; }
+@media (min-width: 960px) {
+    .scripts { grid-template-columns: repeat(4, 1fr); }
+    .script-art { height: 170px; }
+    .way b { font-size: 1.3rem; }
+    .other-ways { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; margin-top: 24px; }
+}

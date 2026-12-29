@@ -7,7 +7,7 @@ const Card = ({ art, children, tone }: { art: ReactNode; children: ReactNode; to
 
 export function HowTo({ onClose }: { onClose: () => void }) {
   return (
-    <Sheet title="How to play" onClose={onClose} foot={<Button tone="main" big wide onClick={onClose}>Got it</Button>}>
+    <Sheet wide title="How to play" onClose={onClose} foot={<Button tone="main" big wide onClick={onClose}>Got it</Button>}>
       <ul className="howto">
         <Card art={<><span className="m"><IconBank size={34} /></span><span className="a"><IconArtists size={34} /></span></>}>Keep the bank and the artists happy. Lose either one and it's over.</Card>
         <Card art={<><span className="m"><IconCrowd size={34} /></span><span className="a"><IconCritics size={34} /></span></>}>Crowds bring money. Critics win over artists.</Card>

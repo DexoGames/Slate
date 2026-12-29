@@ -10,3 +10,10 @@
 .decide-options button:disabled { opacity: 0.45; cursor: not-allowed; }
 .decide-options b { font-size: 1.08rem; line-height: 1.25; }
 .decide-options .fact b { font-size: 0.92rem; }
+@media (min-width: 960px) {
+    .desk .decide { display: grid; grid-template-columns: 1fr 1.15fr; gap: 36px; align-items: center; padding: 32px; }
+    .desk .decide-faces .portrait { width: 132px; }
+    .desk .decide h2 { font-size: 2.3rem; line-height: 1; margin-bottom: 12px; }
+    .desk .decide-options { margin: 0; }
+    .desk .letter-back .decide { max-width: 860px; }
+}

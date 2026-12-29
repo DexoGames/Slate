@@ -16,6 +16,7 @@ import { cx } from "../lib/cx";
 import { money, surname } from "../lib/format";
 import { Button, Chance, Choice, Halves, KindIcon, Row, Sheet, genreColour } from "../ui/Parts";
 import { Portrait, moodOf } from "../ui/Face";
+import { PosterArt } from "../ui/PosterArt";
 import { SceneRow } from "./Find";
 import "./plan.css";
 
@@ -44,7 +45,8 @@ export function Plan({ g, f, act, back }: { g: GameState; f: Film; act: (a: Acti
   const note = f.lead && f.director && bankWantsNote(g, f);
   const slot = (role: Role) => <Slot g={g} f={f} role={role} onOpen={() => setOpen(role)} />;
   return (
-    <main className="page-in plan" style={genreColour(f.genre)}>
+    <main className="page-in plan desk" style={genreColour(f.genre)}>
+      <div className="desk-main">
       <div className="crew">
         {slot("director")}
         {slot("lead")}
@@ -57,7 +59,11 @@ export function Plan({ g, f, act, back }: { g: GameState; f: Film; act: (a: Acti
         <span>{f.script.scenes.map((s) => <KindIcon key={s.id} kind={s.kind} size={24} />)}</span>
         {f.script.rewrites < 2 && <IconPen size={18} />}
       </button>
+      <ul className="scene-list script-full">{f.script.scenes.map((s) => <SceneRow key={s.id} s={s} />)}</ul>
 
+      </div>
+      <div className="desk-side">
+      <div className="side-poster"><PosterArt film={f} /></div>
       <section>
         <h2>Budget {note && <span className="fact money" title="The bank will want a say"><span className="sr">The bank will want a say</span><IconBank size={16} /><IconWord size={14} /></span>}</h2>
         <Choice<Size>
@@ -83,6 +89,8 @@ export function Plan({ g, f, act, back }: { g: GameState; f: Film; act: (a: Acti
             <Button tone="main" big disabled={!!block} onClick={() => act({ type: "shoot", filmId: f.id })}><IconCamera size={20} /> Shoot</Button>
           )}
         </div>
+      </div>
+
       </div>
 
       {open === "script" && <ScriptSheet g={g} f={f} act={act} onClose={() => setOpen(null)} />}
@@ -130,6 +138,7 @@ function ScriptSheet({ g, f, act, onClose }: { g: GameState; f: Film; act: (a: A
   const off = left < 1 || !canPay(g, 0.4);
   return (
     <Sheet
+      wide
       title="Script"
       onClose={onClose}
       foot={
@@ -192,7 +201,7 @@ function Hire({ g, f, role, act, onClose }: { g: GameState; f: Film; role: Role;
   list.sort((a, b) => rank(b) - rank(a));
   if (pick) return <Talks g={g} f={f} role={role} p={pick} act={act} onBack={() => setPick(null)} onDone={onClose} />;
   return (
-    <Sheet title={ROLE[role]} onClose={onClose}>
+    <Sheet title={ROLE[role]} onClose={onClose} wide>
       <ul className="persons">{list.map((p) => <PersonCard key={p.id} g={g} f={f} p={p} onPick={() => setPick(p)} />)}</ul>
     </Sheet>
   );
@@ -229,6 +238,7 @@ function Talks({ g, f, role, p, act, onBack, onDone }: { g: GameState; f: Film; 
   const price = (d: Deal, ok?: boolean): ReactNode => money(dealFee(g, actor!, d, ok));
   return (
     <Sheet
+      wide={asks.length > 0}
       title={p.name}
       head={<button type="button" className="see-others" onClick={onBack}><IconLeft size={18} /> {ROLE[role]}</button>}
       onClose={onDone}
@@ -242,6 +252,7 @@ function Talks({ g, f, role, p, act, onBack, onDone }: { g: GameState; f: Film; 
         </div>
       }
     >
+      <div className={cx("talks", asks.length > 0 && "talks-asks")}>
       <div className="across">
         <Portrait name={p.name} mood={mood} />
         <div>
@@ -254,6 +265,7 @@ function Talks({ g, f, role, p, act, onBack, onDone }: { g: GameState; f: Film; 
 
       {asks.length > 0 && (
         <>
+          <div className="asks-box">
           <span className="needed" role="img" aria-label={`${have} of ${need} points`}>
             {Array.from({ length: Math.max(need, have) }, (_, i) => <i key={i} className={cx(i < have && "on", i >= need && "extra")} />)}
           </span>
@@ -290,6 +302,7 @@ function Talks({ g, f, role, p, act, onBack, onDone }: { g: GameState; f: Film; 
               {wordWorth(g) < 2 && <span className="fact bad"><IconWord size={16} /> Your word is worth less</span>}
             </div>
           )}
+          </div>
         </>
       )}
 
@@ -311,6 +324,7 @@ function Talks({ g, f, role, p, act, onBack, onDone }: { g: GameState; f: Film; 
         />
       )}
       {signed && role === "costar" && <Button tone="quiet" className="gap" onClick={() => { act({ type: "cast", filmId: f.id, slot: "costar", actorId: null, deal: "fee" }); onDone(); }}>Drop them</Button>}
+      </div>
     </Sheet>
   );
 }

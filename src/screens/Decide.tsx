@@ -10,9 +10,11 @@ export function Decide({ g, m, names = {}, compromises, onPick, label }: { g: Ga
   const temper = (k: (typeof people)[number]) => Math.min(0, ...m.options.map((o) => o.fx[k] ?? 0));
   return (
     <section className="decide" aria-label={label}>
+      <div className="decide-what">
       {people.length > 0 && <div className="decide-faces">{people.map((k) => <Portrait key={k} name={names[k]!} mood={moodOf(temper(k))} />)}</div>}
       <h2>{m.title}</h2>
       <p>{m.text}</p>
+      </div>
       <div className="decide-options">
         {m.options.map((o, i) => (
           <button key={o.label} type="button" disabled={!canPay(g, optionCost(o))} onClick={() => onPick(i)}>

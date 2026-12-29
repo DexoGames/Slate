@@ -116,7 +116,7 @@
 
 /* ------------------------------------------------------------ sheets */
 .sheet-back { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; background: rgb(10 8 7 / 0.72); animation: fade 0.15s ease; }
-.sheet { display: flex; flex-direction: column; width: 100%; max-width: 620px; max-height: 90dvh; background: var(--black-soft); clip-path: polygon(0 4px, 100% 0, 100% 100%, 0 100%); animation: rise 0.2s ease; }
+.sheet { display: flex; flex-direction: column; width: 100%; max-width: 620px; max-height: min(90dvh, 100%); background: var(--black-soft); clip-path: polygon(0 4px, 100% 0, 100% 100%, 0 100%); animation: rise 0.2s ease; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 20px 14px; }
 .sheet-head h2 { font-size: 1.55rem; }
 .sheet-close { display: grid; place-items: center; width: 40px; height: 40px; margin: -6px -6px -6px 0; border: 0; background: none; color: var(--bone-dim); cursor: pointer; }
@@ -125,6 +125,7 @@
 @media (min-width: 700px) {
     .sheet-back { align-items: center; padding: 24px; }
     .sheet { clip-path: var(--wonk-big); }
+    .sheet-wide { max-width: 940px; }
     .sheet-foot { padding-bottom: 14px; }
 }
 @keyframes fade { from { opacity: 0; } }
