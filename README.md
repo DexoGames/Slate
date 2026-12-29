@@ -24,12 +24,12 @@ engine is deterministic from a seed (mulberry32 threaded through `GameState`).
 npm run dev       # dev server
 npm run build     # type-check + production build
 npm run test      # engine unit tests (vitest)
-npm run sim       # play many studios and print the balance table: prints the tuning table
+npm run sim       # play many studios and print the balance table
 ```
 
 ## Where things live
 
-- `src/engine/` pure, React-free game logic. Every formula's constants are in
+- `src/engine/`: pure, React-free game logic. Every formula's constants are in
   `engine/tuning.ts`: that file is the balance dial panel.
 - `src/engine/sim/`: simple computer players that run whole studios through the real rules.
   `balance.test.ts` checks that chasing only money or only art loses, and that mixing them wins.

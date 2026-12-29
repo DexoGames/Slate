@@ -3,10 +3,15 @@ import type { GameState, Mode } from "../engine/types";
 import { when } from "../lib/format";
 import { loadBest } from "../state/persistence";
 import { Button, Choice, Sheet } from "../ui/Parts";
+import { PosterArt } from "../ui/PosterArt";
+import { cx } from "../lib/cx";
 import { HowTo } from "./HowTo";
 import "./title.css";
 
 const NAMES = ["Kestrel Pictures", "Big Lamp", "Sunday Films", "Second Take", "Paper Moon Films", "Tall Order", "Northlight", "Odd Socks Pictures"];
+
+/** posters it takes to fill the graphic: two rows of three, then four across once there are twelve */
+const WALL = { least: 6, four: 12, most: 16 };
 
 export function TitleScreen({ game, onContinue, onBegin }: { game: GameState | null; onContinue: () => void; onBegin: (name: string, mode: Mode) => void }) {
   const [fresh, setFresh] = useState(false);
@@ -15,8 +20,17 @@ export function TitleScreen({ game, onContinue, onBegin }: { game: GameState | n
   const [length, setLength] = useState(5);
   const best = loadBest();
   const going = !!game && !game.over;
+  const posters = going ? game.films.filter((f) => f.result).reverse().slice(0, WALL.most) : [];
+  const wall = posters.length >= WALL.least;
   return (
-    <main className="front">
+    <main className={cx("front", wall && "walled")}>
+      {wall && (
+        <div className="wall" aria-hidden>
+          <div className={cx("wall-in", posters.length >= WALL.four && "wall-many")}>
+            {posters.map((f) => <PosterArt key={f.id} film={f} />)}
+          </div>
+        </div>
+      )}
       <section className="front-top">
         <div className="front-in">
           <span className="clap" aria-hidden><i /><i /><i /><i /><i /></span>

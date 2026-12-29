@@ -5,7 +5,7 @@ import {
 } from "../engine/game";
 import { SEASONS, money, moneySigned, surname } from "../lib/format";
 import { cx } from "../lib/cx";
-import { IconArtists, IconBank, IconCamera, IconCheck, IconLetter, IconLock, IconPen, IconRight, IconScissors, IconTicket, IconTrophy, IconWord } from "../icons";
+import { IconArtists, IconBank, IconCamera, IconCheck, IconLetter, IconLock, IconPen, IconRight, IconScissors, IconTrophy, IconWord } from "../icons";
 import { T, UPGRADES } from "../engine/tuning";
 import { KIND_LABELS } from "../data/scenes";
 import type { Film, GameState, UpgradeId } from "../engine/types";
@@ -17,13 +17,10 @@ import "./studio.css";
 
 type Props = { g: GameState; act: (a: Action) => void; open: (id: string) => void; find: () => void };
 
-/** where a film has got to: writing, shooting, cutting, out */
-const LINE = [IconPen, IconCamera, IconScissors, IconTicket];
-
-const step = (g: GameState, f: Film): { at: number; text: string; ready: boolean } => {
-  if (f.stage === "develop") return { at: 0, text: !f.director ? "Find a director" : !f.lead ? "Find a lead" : "Ready to shoot", ready: true };
-  if (f.stage === "shoot") return { at: 1, text: f.moment ? "Trouble on set" : `Day ${Math.min(f.day, T.days)}`, ready: true };
-  return canEdit(g, f) ? { at: 2, text: "Ready to cut", ready: true } : { at: 2, text: "Next season", ready: false };
+const step = (g: GameState, f: Film): { Icon: typeof IconPen; text: string; ready: boolean } => {
+  if (f.stage === "develop") return { Icon: IconPen, text: !f.director ? "Find a director" : !f.lead ? "Find a lead" : "Ready to shoot", ready: true };
+  if (f.stage === "shoot") return { Icon: IconCamera, text: f.moment ? "Trouble on set" : `Day ${Math.min(f.day, T.days)}`, ready: true };
+  return canEdit(g, f) ? { Icon: IconScissors, text: "Ready to cut", ready: true } : { Icon: IconScissors, text: "Next season", ready: false };
 };
 
 export function Studio({ g, act, open, find }: Props) {
@@ -73,17 +70,16 @@ function Now({ g, act, open, find }: Props) {
             <button key={f.id} type="button" className={cx("work", s.ready && "ready")} style={genreColour(f.genre)} onClick={() => open(f.id)} disabled={!s.ready}>
               <PosterArt film={f} />
               <span className="work-info">
-                <span className="work-line" aria-hidden>{LINE.map((I, i) => <i key={i} className={cx(i === s.at && "at", i < s.at && "past")}><I size={18} /></i>)}</span>
                 <span className="work-faces">
-                  {[f.director, f.lead, f.costar].map((p) => p && <Portrait key={p.id} name={p.name} size={44} mood={f.moment ? -1 : 0} />)}
+                  {[f.director, f.lead, f.costar].map((p) => p && <Portrait key={p.id} name={p.name} size={38} mood={f.moment ? -1 : 0} />)}
                 </span>
-                <span className="work-step">{s.text}{s.ready && <IconRight size={16} />}</span>
+                <span className="work-step"><s.Icon size={18} />{s.text}</span>
               </span>
             </button>
           );
         })}
         {Array.from({ length: empty }, (_, i) => (
-          <button key={i} type="button" className="work work-empty" onClick={find}><i>+</i><b>Find a film</b></button>
+          <button key={i} type="button" className={cx("work work-empty", i > 0 && "work-spare")} onClick={find} aria-label="Find a film"><i>+</i>{i === 0 && <b>Find a film</b>}</button>
         ))}
       </section>
 
