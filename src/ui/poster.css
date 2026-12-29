@@ -22,8 +22,10 @@
 .odd-1 .odd { flex: none; width: 150cqw; margin: 0 -52cqw -34cqw 0; color: var(--ink); transform: rotate(-14deg); }
 .odd-1 .poster-words { background: var(--g); }
 .odd-2 .odd { position: absolute; inset: 8cqw 13cqw 3cqw; display: grid; grid-template: repeat(4, minmax(0, 1fr)) / repeat(3, 1fr); gap: 5cqw; margin: 0; color: var(--ink); }
-.odd-2 .odd svg { height: 100%; }
-.odd-2 .odd svg:nth-child(8) { color: var(--g); transform: rotate(180deg); }
+/* pinned to its cell, because Safari measures a height of 100% here against the whole grid */
+.odd-2 .odd span { position: relative; }
+.odd-2 .odd svg { position: absolute; inset: 0; height: 100%; }
+.odd-2 .odd span:nth-child(8) { color: var(--g); transform: rotate(180deg); }
 .odd-3 { background: #3a2d2a; color: var(--cream); }
 .odd-3 .odd { width: 34cqw; margin: auto 7cqw 4cqw auto; color: var(--g); }
 

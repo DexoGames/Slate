@@ -11,7 +11,7 @@ function Odd({ kind, n }: { kind: Kind; n: number }) {
   const count = n === 2 ? 12 : 1;
   return (
     <span className="odd">
-      {Array.from({ length: count }, (_, i) => <KindIcon key={i} kind={kind} size={100} />)}
+      {Array.from({ length: count }, (_, i) => <span key={i}><KindIcon kind={kind} size={100} /></span>)}
     </span>
   );
 }

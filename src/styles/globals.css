@@ -210,13 +210,12 @@ body {
 /* --- self-hosted fonts (SIL OFL), sized to match dexo.games --- */
 @font-face {
     font-family: "Dexo";
-    src: url("/fonts/darker-grotesque-900.woff2") format("woff2");
+    /* Darker Grotesque with its ascent and descent changed to 66% and 10% in the file itself,
+       because Safari ignores ascent-override and set every heading too low */
+    src: url("/fonts/dexo-900.woff2") format("woff2");
     font-weight: 400;
     font-display: swap;
     size-adjust: 131%;
-    ascent-override: 66%;
-    descent-override: 10%;
-    line-gap-override: 0%;
 }
 
 @font-face {
