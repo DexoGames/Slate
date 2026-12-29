@@ -369,12 +369,5 @@ export const GENRE_LOGLINES: Record<Genre, { protagonists: readonly string[]; go
 };
 
 export const RIVAL_STUDIOS = [
-  { name: "Titan Pictures", personality: "blockbuster" as const },
-  { name: "Maison Lumière", personality: "prestige" as const },
-  { name: "Screamworks", personality: "genre-factory" as const },
-];
-
-export const PLAYER_STUDIO_NAMES = [
-  "Marquee Pictures", "Halfmoon Studios", "Late Reel", "Argent Films",
-  "Papercut Pictures", "First Slate", "Golden Hour", "Fadeout Features",
+  "Titan Pictures", "Maison Lumière", "Screamworks", "Blue Door", "Halfmoon Features", "Big Umbrella", "Old Harbour Films",
 ] as const;

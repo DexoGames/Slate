@@ -1,136 +1,26 @@
 /**
- * All game data as plain serialisable objects. Everything in src/engine is pure —
- * no React, no side effects; randomness flows through the RNG state carried in
- * GameState so saves are deterministic and replayable.
- *
- * Scales: person/film stats 0–100 unless noted; money is $M.
+ * Everything the game knows, as plain data. The engine is pure: no React, and
+ * all luck comes from the seed carried in GameState, so a save always replays
+ * the same way. Money is in millions of dollars.
  */
 
 export type Genre =
-  | "drama"
-  | "comedy"
-  | "thriller"
-  | "horror"
-  | "action"
-  | "scifi"
-  | "romance"
-  | "crime"
-  | "family"
-  | "war"
-  | "musical";
+  | "drama" | "comedy" | "thriller" | "horror" | "action" | "scifi"
+  | "romance" | "crime" | "family" | "war" | "musical";
 
-export type TraitId =
-  | "perfectionist"
-  | "one-take-wonder"
-  | "festival-darling"
-  | "crowd-whisperer"
-  | "over-budget"
-  | "actors-director"
-  | "franchise-friendly"
-  | "feuds"
-  | "method"
-  | "box-office-poison"
-  | "chameleon"
-  | "tabloid-magnet"
-  | "cheap-date"
-  | "night-shoots-only"
-  | "never-watches-cuts"
-  | "punch-up-artist"
-  | "slow-writer"
-  | "genre-tourist"
-  | "old-reliable"
-  | "enfant-terrible";
+/** the six kinds of scene. Actors and directors are each good at some of them. */
+export type Kind = "action" | "laughs" | "heart" | "suspense" | "spectacle" | "drama";
 
-export interface Person {
+export interface Scene {
   id: string;
   name: string;
-  archetype: string;
-  age: number;
-  fame: number;
-  /** -50..+50 career trajectory; decays toward 0, moves on results. */
-  heat: number;
-  /** current asking price, $M */
-  salary: number;
-  traits: TraitId[];
-  /** hidden 0–100 potential: young talent that works improves toward its cap (§3) */
-  growth?: number;
-  /**
-   * 0–100 track-record depth. Experience is the SCOUTING-CONFIDENCE axis: a
-   * veteran's hidden stats read close to the truth with a tight band, an
-   * unknown's are a wide-open guess. Star power (appeal) is always public and
-   * never subject to this. Drives perception.ts; salary follows fame, not this.
-   */
-  experience: number;
-}
-
-export interface CrewMate {
-  id: string;
-  name: string;
-  role: "dp" | "editor" | "composer";
-}
-
-export interface FilmOutcomeSummary {
-  title: string;
-  year: number;
-  money: -1 | 0 | 1; // flop / wash / hit
-  critic: number;
+  kind: Kind;
+  /** 0–10: how much audiences enjoy it */
   crowd: number;
-}
-
-export interface Director extends Person {
-  kind: "director";
-  craft: number;
-  /** distinctiveness of voice → Ambition and Legacy seed */
-  vision: number;
-  /** -100 crowd-pleaser .. +100 auteur */
-  style: number;
-  /** widens this director's outcome noise */
-  volatility: number;
-  genres: Partial<Record<Genre, number>>;
-  collaborators: CrewMate[];
-  trackRecord: FilmOutcomeSummary[];
-  /** min prestige tier of studio they'll work with (1–5) */
-  minTier: number;
-}
-
-export interface Writer extends Person {
-  kind: "writer";
-  craft: number;
-  ambitionStat: number;
-  /** distinctive scripts degrade faster under other writers' rewrites */
-  voice: number;
-  genres: Partial<Record<Genre, number>>;
-  isWriterDirector: boolean;
-}
-
-export type Fanbase = "broad" | "genre" | "arthouse" | "teen" | "nostalgia";
-
-export type CareerPhase = "ingenue" | "ascendant" | "prime" | "fading" | "comeback";
-
-export interface Actor extends Person {
-  kind: "actor";
-  /** box-office draw — inflates Money regardless of performance */
-  appeal: number;
-  /** performance quality — feeds Execution and critical acclaim */
-  craft: number;
-  /** how well they play OUTSIDE their persona; against-type payoffs scale with it */
-  range: number;
-  /** where the appeal actually applies */
-  fanbase: Fanbase;
-  typecast: Genre[];
-  temperament: number;
-  backendAppetite: number;
-  /** hidden: fuel for scandal events (correlated with temperament) */
-  scandalRisk: number;
-}
-
-// ---------------------------------------------------------------------------
-// Scripts
-
-export interface RewritePass {
-  /** 1-based pass number */
-  pass: number;
-  byFixer: boolean;
+  /** 0–10: how much critics admire it */
+  art: number;
+  /** 1 easy, 2 tricky, 3 hard to pull off */
+  hard: 1 | 2 | 3;
 }
 
 export interface Script {
@@ -138,442 +28,381 @@ export interface Script {
   title: string;
   logline: string;
   genre: Genre;
-  /** optional blend: sub-genre flavours money shape, hook and ambition */
-  subGenre?: Genre;
+  scenes: Scene[];
+  /** 0–100: how easily the idea sells tickets on its own */
   hook: number;
-  ambition: number;
-  coherence: number;
-  buzz: number;
-  /**
-   * The concept's natural budget in $M (§4). Scrappy concepts want less money
-   * and cap lower on opening/appeal; under-funding below this hurts execution.
-   * It's what the script "wants" — distinct from the genre's average budget.
-   */
-  budgetTarget: number;
-  writerId: string;
-  writerName: string;
-  rewrites: RewritePass[];
-  passionOf?: string;
-  askingPrice: number;
+  price: number;
+  rewrites: number;
+  /** a rival is about to buy it */
+  hot?: boolean;
+  /** the film this follows */
+  /** written by you */
+  own?: boolean;
+  sequelTo?: string;
+  part?: number;
 }
 
-// ---------------------------------------------------------------------------
-// Negotiation
+export type Style = "crowd" | "both" | "art";
 
-export type DemandKind =
-  | "budget-floor"
-  | "shooting-days"
-  | "final-cut"
-  | "attached-actor"
-  | "crew"
-  | "no-test-screenings"
-  | "backend-points"
-  | "passion-project" // sequels only: "greenlight my weird thing within 2 years"
-  | "festival-premiere" // granted → the film premieres at the Meridian from post
-  | "craft-demand"; // genre-specific creative demands with bespoke effects
+/** how someone is to work with */
+export type DirectorManner = "perfectionist" | "speedy" | "tyrant" | "dreamer" | "calm";
+export type ActorManner = "pro" | "diva" | "joker" | "method" | "newcomer" | "charmer";
 
-/** what granting a craft-demand does to the film (all optional, additive) */
-export interface DemandEffects {
-  e?: number; // execution shift
-  a?: number; // ambition shift
-  x?: number; // accessibility shift
-  sigma?: number; // extra release-roll sigma (on top of the per-major bump)
-  cost?: number; // $M added to the production bill at greenlight
-  divisive?: number; // feeds the legacy divisiveness term
-  weatherRisk?: boolean; // doubles weather/logistics event odds
-}
+/** something a director wants in return for signing. Yes, halfway or no. */
+export type AskId =
+  | "final-cut" | "no-test" | "true-ending" | "festival" | "big-budget" | "my-star" | "no-notes"
+  | "poster" | "next" | "scenes" | "survive";
 
-export interface Demand {
-  id: string;
-  kind: DemandKind;
-  /** how much the director cares: 1 nicety, 2 serious, 3 dealbreaker-adjacent */
-  weight: 1 | 2 | 3;
-  label: string;
-  detail: string;
-  /** kind-specific payload */
-  budgetFloor?: number;
-  days?: number;
+export interface Ask {
+  id: AskId;
+  /** for my-star: who */
   actorId?: string;
-  points?: number;
-  effects?: DemandEffects;
+  actorName?: string;
 }
 
-export interface DemandDecision {
-  demand: Demand;
-  granted: boolean;
-}
+/**
+ * 0 no.
+ * 1 meet halfway: less of what they asked for, in the contract.
+ * 2 promise: all of it, on your word. You can break it, and they'll remember.
+ * 3 contract: all of it, in writing. The game holds you to it.
+ */
+export type Answer = 0 | 1 | 2 | 3;
 
-// ---------------------------------------------------------------------------
-// Films
+export type Role = "director" | "lead" | "costar";
 
-export type FilmStage =
-  | "development"
-  | "production"
-  | "post"
-  | "scheduled"
-  | "released";
-
-export type CastRole = "lead" | "colead" | "support";
-
-export interface Deal {
-  salary: number;
-  /** % of studio net receipts */
-  backendPoints: number;
-  /** signed at a multi-film deal's rate, so a holdout is possible */
-  locked?: boolean;
-}
-
-export interface CastSlot {
-  role: CastRole;
-  actorId: string;
-  actorName: string;
-  deal: Deal;
-  againstType: boolean;
-  /** appeal/craft/range/fanbase snapshotted at signing (people age/change) */
-  appeal: number;
-  craft: number;
-  range: number;
-  /** experience at signing: a cheap no-name lead is a wide box-office gamble (§3) */
-  experience: number;
-  fanbase: Fanbase;
-  /** 0–100 how much this actor believes in the film, snapshotted at signing (§4) */
-  passion: number;
-}
-
-export interface VisionEntry {
-  label: string;
-  delta: number;
-}
-
-export interface DeRiskingState {
-  testScreeningHeld: boolean;
-  /** none = held but ignored notes */
-  notesImplemented: "none" | "minor" | "major";
-  studioReshoots: boolean;
-  focusMarketing: boolean;
-  completionBond: boolean;
-}
-
-export type ReleaseStrategy = "wide" | "platform" | "streaming";
-
-/** marketing stance: how loudly you promise the world this film */
-export type Posture = "quiet" | "standard" | "event";
-
-export type FestivalResult = "submitted" | "golden" | "divisive" | "polite";
-
-export interface SeasonStamp {
-  year: number;
-  season: 0 | 1 | 2 | 3; // Winter, Spring, Summer, Fall
-}
-
-export interface RollModifier {
+/** something you agreed with one person, on one film */
+export interface Agreed {
+  personId: string;
   name: string;
-  value: number;
+  role: Role;
+  ask: Ask;
+  answer: Answer;
+  broken: boolean;
 }
 
-export interface RollBreakdown {
-  label: string;
-  base: number;
-  modifiers: RollModifier[];
-  noise: number;
-  final: number;
+/** a part or a chair owed in a film you haven't started yet */
+export interface Owed {
+  personId: string;
+  name: string;
+  director: boolean;
+  contract: boolean;
+  /** it has to be one of this many films */
+  within: number;
 }
 
-export type Verdict =
-  | "smash"
-  | "hit"
-  | "sleeper"
-  | "wash"
-  | "flop"
-  | "bomb"
-  | "succes-de-scandale";
+/** how an actor is paid */
+export type Deal = "fee" | "share" | "talked";
 
-export interface ReleaseResult {
-  opening: number;
-  boxOffice: number;
-  streaming: number;
-  ancillary: number;
-  /** studio net after budget+marketing+backend AND the town's cut */
-  profit: number;
-  /** studio net BEFORE the town's cut — verdicts & franchise minting read this */
-  grossProfit: number;
-  /** the windfall participation shaved off a huge profit (§5) */
-  windfallCut: number;
-  crowdScore: number;
-  criticScore: number;
-  verdict: Verdict;
-  breakdown: RollBreakdown[];
+export interface Director {
+  id: string;
+  name: string;
+  skill: number; // 1–5
+  style: Style;
+  best: Kind;
+  manner: DirectorManner;
+  fee: number;
+  asks: AskId[];
+  /** the least artists' trust they will work with */
+  needs: number;
 }
 
-export interface LegacyEvent {
+export interface Actor {
+  id: string;
+  name: string;
+  skill: number; // 1–5
+  /** 1–5: how many tickets the name sells */
+  draw: number;
+  best: Kind[];
+  asks: AskId[];
+  fee: number;
+  manner: ActorManner;
+  needs: number;
+}
+
+export type Size = "small" | "medium" | "big";
+export type Quality = 0 | 1 | 2 | 3; // flat, good, great, magic
+
+export interface Shot {
+  scene: Scene;
+  quality: Quality;
+  takes: number;
+  /** who carried it */
+  actorId: string;
+  /** hidden until a test screening: how the audience really feels, −2..+2 */
+  reaction: number;
+  cut: boolean;
+}
+
+export type Ending = "happy" | "writer" | "open";
+export type Route = "wide" | "festival" | "streaming";
+export type Campaign = "quiet" | "normal" | "loud";
+
+export interface Stamp {
   year: number;
-  label: string;
-  delta: number;
-  /** re-releases pay a little real money */
+  season: 0 | 1 | 2 | 3; // winter, spring, summer, autumn
+}
+
+/** what a choice does. The buttons are labelled from this, so they never lie. */
+export interface Fx {
   cash?: number;
+  bank?: number;
+  artists?: number;
+  /** how these people feel about you */
+  director?: number;
+  lead?: number;
+  costar?: number;
+  person?: number;
+  // the film
+  tension?: number;
+  takes?: number;
+  crowd?: number;
+  art?: number;
+  /** one more compromise */
+  halfway?: boolean;
+  /** how an old film is remembered */
+  standing?: number;
+  /** a strange idea that might just catch on */
+  bet?: Bet;
 }
 
-export interface LegacyState {
-  eligible: boolean;
-  /** hidden true seed — UI must only show signalBand */
-  seed: number;
-  signalBand: [number, number];
-  events: LegacyEvent[];
-  locked: boolean;
-  finalScore?: number;
-  releasedYear: number;
+export interface Bet {
+  what: string;
+  chance: number;
+  /** what it does to the crowd score if people take to it, and if they don't */
+  win: number;
+  lose: number;
 }
 
-export interface ProductionEventRecord {
-  eventId: string;
+export interface Option {
   label: string;
-  choice: "trust" | "protect";
-  effect: string;
+  fx: Fx;
 }
+
+export interface Pitch {
+  id: PosterId;
+  by: string;
+  title: string;
+  text: string;
+  /** multiplies who turns up in the first week */
+  reach: number;
+  /** multiplies how long it lasts */
+  legs: number;
+  critics: number;
+  /** the reach if it catches on, and how likely that is */
+  catches?: { reach: number; chance: number };
+  fx: Fx;
+}
+
+/** a decision about people: on set, or in a letter between seasons */
+export interface Moment {
+  id: string;
+  title: string;
+  text: string;
+  filmId?: string;
+  personId?: string;
+  /** both sides, then the halfway option when there is one */
+  options: Option[];
+}
+
+/** whose poster you went with */
+export type PosterId = "director" | "lead" | "costar" | "marketing" | "everyone";
+
+export type Stage = "develop" | "shoot" | "edit" | "dated" | "out";
 
 export interface Film {
   id: string;
   title: string;
-  /** the player renamed it — REWRITE must not clobber a custom title (§11) */
-  customTitle?: boolean;
   genre: Genre;
-  script: Script; // snapshot at greenlight (market copy is removed)
-  directorId: string;
-  directorName: string;
-  cast: CastSlot[];
+  script: Script;
+  stage: Stage;
+  director: Director | null;
+  /** what you agreed with everyone */
+  deals: Agreed[];
+  /** what each person charges on top for not getting their way, as a share of their fee */
+  extra: Record<string, number>;
+  lead: Actor | null;
+  costar: Actor | null;
+  leadDeal: Deal;
+  costarDeal: Deal;
+  /** people you tried to talk down, and whether it worked */
+  talks: Record<string, boolean>;
+  size: Size;
+  /** everything spent so far */
+  spent: number;
   budget: number;
-  marketing: number;
-  shootingDays: number;
-  demands: DemandDecision[];
-  /** director + cast salaries + script price, $M — sunk at signing/greenlight */
-  talentCost: number;
-  visionLedger: VisionEntry[];
-  deRisking: DeRiskingState;
-  release: { season: SeasonStamp; strategy: ReleaseStrategy; posture: Posture } | null;
-  /** 0–100 pre-release expectation level; set at scheduling, moved by events */
-  hype: number;
-  festival?: FestivalResult;
-  /** crowd-score penalty accrued from scandals ridden out */
-  crowdPenalty: number;
-  stage: FilmStage;
-  /** seasons remaining in current stage */
-  stageSeasonsLeft: number;
-  /** running penalties from production events, applied to E at post */
-  productionPenalty: number;
-  productionBonus: number;
-  /** extra release-roll sigma accrued from production events */
-  eventSigma: number;
-  /** net pairwise chemistry among the billed cast, computed at casting */
-  castChemistry: number;
-  /** set when the film is a franchise instalment */
-  franchiseId?: string;
-  eventHistory: ProductionEventRecord[];
-  /** extra money already sunk beyond budget (overruns, granted extensions) */
-  overruns: number;
-  /**
-   * How principal photography went (§5). Rolled at the production→post flip —
-   * chemistry, passion, craft and schedule push it, luck decides the rest — as
-   * a hidden swing to the film's true E/A/X. A test screening REVEALS it (the
-   * forecast collapses to the truth); studio reshoots REPAIR it (pull the swing
-   * back toward the planned film). This is the reason those tools exist.
-   */
-  shoot?: { swingE: number; swingA: number; swingX: number };
-  latent?: { E: number; A: number; X: number };
-  result?: ReleaseResult;
-  legacy?: LegacyState;
-  /** awards won, for the vault */
+
+  // ---- the shoot
+  /** scenes you can shoot today */
+  table: string[];
+  /** script pages still to come up */
+  deck: string[];
+  day: number;
+  /** the kind of scene today suits */
+  today: Kind;
+  tomorrow: Kind;
+  takesLeft: number;
+  tension: number;
+  shots: Shot[];
+  /** the scene on camera now, not yet kept */
+  rolling: Shot | null;
+  moment: Moment | null;
+  moments: string[];
+  overtime: number;
+  /** times you met someone halfway. The first two are free. */
+  compromises: number;
+  /** what decisions on set did to the scores */
+  mods: { label: string; crowd: number; art: number }[];
+  /** the scene the director most wants in the film */
+  wish: string;
+  /** the kind of scene the bank wants two of, if it put money in */
+  note: { kind: Kind; count: number } | null;
+
+  // ---- the cut
+  tested: boolean;
+  reshoots: number;
+  ending: Ending;
+
+  // ---- the release
+  date: Stamp | null;
+  route: Route;
+  campaign: Campaign;
+  poster: PosterId | null;
+  /** fixed once the date is set */
+  pitch: Pitch | null;
+  tagline: string;
+  /** gambles that only pay off, or don't, on opening night */
+  bets: Bet[];
+  /** the season it wrapped, so the cut starts the season after */
+  wrapped: Stamp | null;
+  result?: Result;
+}
+
+export interface Line {
+  label: string;
+  value: number;
+}
+
+export type Verdict = "smash" | "hit" | "even" | "flop" | "bomb";
+
+export interface Result {
+  crowd: number;
+  critics: number;
+  takings: number;
+  cost: number;
+  profit: number;
+  verdict: Verdict;
+  /** what made each score, for the breakdown */
+  why: { crowd: Line[]; critics: Line[]; money: Line[] };
+  bank: Line[];
+  artists: Line[];
+  /** how it is remembered, 0–100; drifts for three years, then settles */
+  standing: number;
+  settled: boolean;
   awards: string[];
+  /** the strange poster became a thing */
+  caught: boolean;
+  released: Stamp;
 }
-
-// ---------------------------------------------------------------------------
-// Studio / world
-
-export interface FranchiseIP {
-  id: string;
-  name: string;
-  kind: "original-hit" | "adaptation" | "remake";
-  genre: Genre;
-  /** 0–100 → opening floor, marketing efficiency, money-σ reduction */
-  awareness: number;
-  /** the crowd score the audience holds the next instalment to */
-  expectation: number;
-  /** 0–100; rises per instalment, recovers in fallow years */
-  fatigue: number;
-  instalments: string[]; // filmIds
-}
-
-export interface IPListing {
-  ip: FranchiseIP;
-  price: number;
-  blurb: string;
-}
-
-/** the price of an auteur's sequel: their weird thing gets made, or else */
-export interface PassionPromise {
-  directorId: string;
-  directorName: string;
-  scriptId: string;
-  scriptTitle: string;
-  /** greenlight it before the end of this year or the town hears about it */
-  byYear: number;
-}
-
-export interface Studio {
-  name: string;
-  cash: number;
-  reputation: { crowd: number; prestige: number };
-  legacyPoints: number;
-  lifelineUsed: boolean;
-  /** permanent multiplier after the library sale */
-  streamingCut: number;
-  filmIds: string[];
-  relationships: Record<string, number>;
-  /**
-   * 0..1 per director: how well this studio knows their TRUE quality. The
-   * forecast blends public reputation toward truth as familiarity grows.
-   */
-  familiarity: Record<string, number>;
-  franchises: FranchiseIP[];
-  /** persistent pairwise chemistry, key = sorted "idA|idB"; grows as pairs re-team (§7) */
-  pairChemistry: Record<string, number>;
-  /** pair keys the studio has paid to read (revealed even if never worked together) */
-  chemistryReads: string[];
-  /** multi-film deals: locked salary + films remaining, per person */
-  contracts: Record<string, { salary: number; filmsLeft: number }>;
-  /** passion-project greenlights owed to auteurs who did your sequels */
-  promises: PassionPromise[];
-}
-
-export type RivalPersonality = "blockbuster" | "prestige" | "genre-factory";
 
 export interface RivalFilm {
+  studio: string;
   title: string;
   genre: Genre;
-  size: "small" | "mid" | "tentpole";
-  releaseSeason: SeasonStamp;
-  released: boolean;
-  criticScore?: number;
+  size: Size;
+  date: Stamp;
+  crowd: number;
+  critics: number;
 }
 
-export interface RivalStudio {
-  id: string;
+export interface Rival {
   name: string;
-  personality: RivalPersonality;
-  aggression: number;
-  slate: RivalFilm[];
-  score: { money: number; acclaim: number; legacy: number };
+  money: number;
+  art: number;
+  /** what each good year adds */
+  pace: readonly [number, number];
 }
 
-export interface NewsItem {
-  stamp: SeasonStamp;
+export type UpgradeId = "stage" | "suite" | "school" | "archive";
+
+export type NewsKind = "good" | "bad" | "plain";
+export interface News {
   text: string;
-  kind: "release" | "market" | "rival" | "legacy" | "awards" | "studio";
+  tone: NewsKind;
 }
 
-export interface AwardsCeremony {
+
+export interface YearReport {
   year: number;
-  categories: {
-    name: string;
-    nominees: { filmTitle: string; studio: string }[];
-    winner: { filmTitle: string; studio: string; playerFilmId?: string };
-    playerWon: boolean;
-  }[];
+  profit: number;
+  target: number;
+  bestCritics: number;
+  criticsTarget: number;
+  bank: number;
+  artists: number;
+  awards: { name: string; winner: string; studio: string; yours: boolean }[];
+  library: number;
+  aged: { title: string; label: string; up: boolean }[];
+  rank: number;
+  rankBefore: number;
 }
 
-export type ScreenId =
-  | "dashboard"
-  | "release-night"
-  | "year-end"
-  | "epilogue"
-  | "game-over";
+export type Mode =
+  | { kind: "campaign"; years: number }
+  | { kind: "endless" };
 
-/** one film's "ten years later" verdict, resolved at campaign end (§8) */
-export interface EpilogueEntry {
-  filmId: string;
-  title: string;
-  genre: Genre;
-  finalScore: number;
-  tier: string;
-  bestEventLabel?: string;
-  worstEventLabel?: string;
-  pointsGained: number;
+export interface Score {
+  money: number; // 0–10
+  art: number; // 0–10
+  total: number; // money × art
+  grade: string;
 }
 
-export type GameMode =
-  | { kind: "campaign"; lengthYears: number }
-  | { kind: "endless" }
-  | { kind: "scenario"; scenarioId: string; lengthYears: number };
-
-export interface Market {
-  scripts: Script[];
-  directors: Director[];
-  writers: Writer[];
-  actors: Actor[];
-  /** external IP up for grabs: adaptations, remake rights */
-  ips: IPListing[];
-}
-
-/** A production event awaiting the player's trust/protect choice. */
-export interface PendingEvent {
-  filmId: string;
-  eventId: string;
-  title: string;
-  body: string;
-  trustLabel: string;
-  trustEffect: string;
-  protectLabel: string;
-  protectEffect: string;
-  /** the actor at the centre of it (scandals, contract holdouts) */
-  scandalActorId?: string;
-}
-
-export interface YearEndReport {
-  year: number;
-  awards: AwardsCeremony | null;
-  legacyNews: NewsItem[];
-  revenue: number;
-  costs: number;
-  rivalStandings: { name: string; money: number; acclaim: number; isPlayer: boolean }[];
-  /** the studio was reclassified up a tier this year (§10) — the new tier */
-  tierUp?: number;
-}
-
-export interface GenreTrends {
-  hot: Genre | null;
-  cold: Genre | null;
-}
+export type Screen = "studio" | "premiere" | "year" | "over";
 
 export interface GameState {
-  mode: GameMode;
-  trends: GenreTrends;
-  clock: { year: number; season: 0 | 1 | 2 | 3 };
-  rngState: number;
   seed: number;
-  studio: Studio;
-  rivals: RivalStudio[];
-  market: Market;
-  films: Record<string, Film>;
-  newsLog: NewsItem[];
-  screen: ScreenId;
-  /** production events waiting on the player before the season can finish */
-  pendingEvents: PendingEvent[];
-  /** films released this tick, queued for the release-night ceremony */
-  releaseQueue: string[];
-  /** last year-end report for the year-end screen */
-  yearEnd: YearEndReport | null;
-  /** id counter for ULID-ish ids */
-  idCounter: number;
-  gameOver: null | {
-    reason: "bankrupt" | "campaign-complete";
-    score?: CampaignScore;
-    /** the "ten years later" retrospective, resolved at campaign end (§8) */
-    epilogue?: EpilogueEntry[];
-  };
-}
-
-export interface CampaignScore {
-  total: number;
-  grade: string;
-  parts: { profit: number; prestige: number; legacy: number; awards: number };
-  obituary: string;
+  rng: number;
+  nextId: number;
+  mode: Mode;
+  studioName: string;
+  clock: Stamp;
+  cash: number;
+  /** 0–100 each. Either one at 0 ends the game. */
+  bank: number;
+  artists: number;
+  scripts: Script[];
+  directors: Director[];
+  actors: Actor[];
+  films: Film[];
+  rivals: Rival[];
+  calendar: RivalFilm[];
+  /** what people want to see this year, and what they are sick of */
+  hot: Kind;
+  cold: Kind;
+  /** you get one idea of your own each year */
+  wroteIn: number;
+  upgrades: UpgradeId[];
+  /** how people you have worked with feel about you, -3 to 3 */
+  bonds: Record<string, number>;
+  /** actor pairs whose chemistry you have seen */
+  pairs: string[];
+  owed: Owed[];
+  /** when people last heard you'd broken your word */
+  gossip: number[];
+  /** the result of something you just did, shown once */
+  notice: News | null;
+  letter: Moment | null;
+  lettersSeen: string[];
+  /** what this year has brought in so far */
+  yearProfit: number;
+  lastProfit: number;
+  yearCritics: number;
+  totalProfit: number;
+  /** films out this season, still to be shown */
+  premieres: string[];
+  report: YearReport | null;
+  rank: number;
+  screen: Screen;
+  news: News[];
+  over: null | { reason: "bank" | "artists" | "done"; won?: boolean; score: Score };
 }

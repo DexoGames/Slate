@@ -1,0 +1,12 @@
+.decide { padding: 20px 20px 22px; background: var(--cream); color: var(--ink); clip-path: var(--wonk-big); animation: rise 0.22s ease; }
+.decide-faces { display: flex; gap: 8px; margin-bottom: 16px; }
+.decide-faces .portrait { width: 84px; }
+.decide-faces .portrait:nth-child(2) svg { transform: scaleX(-1); }
+.decide h2 { margin-bottom: 6px; font-size: 1.8rem; }
+.decide p { font-weight: 700; line-height: 1.4; }
+.decide-options { display: grid; gap: 10px; margin-top: 20px; }
+.decide-options button { display: grid; gap: 9px; padding: 14px 15px 15px; border: 0; background: var(--ink); color: var(--bone); text-align: left; cursor: pointer; clip-path: var(--wonk); }
+.decide-options button:hover:not(:disabled) { background: #302825; }
+.decide-options button:disabled { opacity: 0.45; cursor: not-allowed; }
+.decide-options b { font-size: 1.08rem; line-height: 1.25; }
+.decide-options .fact b { font-size: 0.92rem; }

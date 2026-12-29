@@ -1,0 +1,5 @@
+.face-skin { fill: var(--cream); }
+.face-dark { fill: var(--ink); }
+.face.dim .face-skin { fill: color-mix(in srgb, var(--cream) 60%, var(--g)); }
+.portrait { display: block; flex: none; overflow: hidden; aspect-ratio: 1; clip-path: var(--wonk-small); }
+.portrait svg { display: block; width: 100%; height: 100%; }

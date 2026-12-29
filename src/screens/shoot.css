@@ -1,0 +1,79 @@
+.q0 { --q: #6a5c55; --q-ink: #f4e8d6; }
+.q1 { --q: #b59f86; --q-ink: #161211; }
+.q2 { --q: #6cc276; --q-ink: #161211; }
+.q3 { --q: #ffc94d; --q-ink: #161211; }
+
+.shoot { overflow-x: clip; }
+.setbar { margin: 0 0 24px; }
+.reel { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.reel span { display: grid; place-items: center; height: 50px; background: var(--black-soft); clip-path: var(--wonk-small); }
+.reel span[class*="q"] { background: var(--q); color: var(--q-ink); }
+.reel .now { background: var(--cream); color: var(--ink); }
+.setbar-row { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
+.takes { display: flex; align-items: center; gap: 4px; }
+.takes i { width: 8px; height: 20px; background: var(--bone-faint); clip-path: var(--wonk-small); }
+.takes svg { margin-right: 5px; }
+.takes .spare { background: var(--good); }
+.takes.low svg { color: var(--money); }
+.takes.low i { background: var(--money); }
+.tension .on { color: var(--money); }
+.tension.hot .on { color: var(--bad); }
+
+.today { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.today-now { display: flex; align-items: center; gap: 10px; }
+.today-now > svg:first-child { color: var(--money); }
+.today-now b { font-family: var(--font-display); font-weight: 400; font-size: 1.6rem; line-height: 1; letter-spacing: -0.02em; }
+.tomorrow { display: flex; align-items: center; gap: 8px; color: var(--bone-faint); font-weight: 700; font-size: 0.92rem; }
+.asked { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-bottom: 18px; }
+.asked > span { display: flex; align-items: center; gap: 6px; color: var(--side); }
+.asked i { display: grid; place-items: center; width: 34px; height: 34px; background: var(--side-dark); clip-path: var(--wonk-small); }
+.asked i.done { background: var(--side); color: var(--ink); }
+
+.hand { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.hand li { display: flex; }
+.scene { display: flex; flex-direction: column; align-items: stretch; gap: 11px; width: 100%; padding: 14px 14px 15px; border: 0; background: var(--black-soft); color: var(--bone); text-align: left; cursor: pointer; clip-path: var(--wonk); transition: background 0.15s ease; }
+.hand li:nth-child(even) .scene { clip-path: var(--wonk-2); }
+.scene:hover { background: var(--black-soft-2); }
+.scene-top { display: flex; align-items: center; gap: 9px; min-height: 36px; color: var(--bone-dim); }
+.scene.suits .scene-top { color: var(--money); }
+.wish { display: flex; align-items: center; gap: 4px; margin-left: auto; color: var(--accent); }
+.scene-title { flex: 1; font-size: 1.06rem; font-weight: 800; line-height: 1.22; }
+.scene.on { background: var(--cream); color: var(--ink); }
+.scene.on .scene-top { color: var(--ink); }
+.scene.on .bars .money { color: #c57908; }
+.scene.on .bars .art { color: #7a52cc; }
+.scene.on .bars i { background: #dccdb8; }
+.scene.on .bars b { background: currentColor; }
+.odds { display: flex; gap: 2px; width: 100%; height: 12px; overflow: hidden; }
+.odds i { flex: 0 1 0; min-width: 3px; display: grid; place-items: center; overflow: hidden; background: var(--q); color: var(--q-ink); font-style: normal; font-weight: 800; font-size: 0.8rem; line-height: 1; }
+@media (min-width: 700px) { .hand { grid-template-columns: repeat(4, 1fr); } }
+
+.dock-shoot { animation: rise 0.18s ease; }
+.dock-shoot .dock-in { display: grid; gap: 8px; justify-content: stretch; }
+@media (min-width: 640px) { .dock-shoot .dock-in:has(button + button) { grid-template-columns: 1fr 1fr; } }
+.shoot-with { display: flex; align-items: center; gap: 14px; padding: 0 14px 0 0; border: 0; background: var(--accent); color: var(--accent-ink); text-align: left; cursor: pointer; clip-path: var(--wonk); }
+.shoot-with:hover { background: var(--accent-deep); }
+.shoot-with .portrait { width: 66px; clip-path: none; }
+.shoot-with > span:last-child { display: grid; gap: 6px; flex: 1; min-width: 0; }
+.shoot-with b { font-size: 1.08rem; line-height: 1.2; }
+.shoot-with .odds, .take-again .odds { height: 20px; }
+.overtime { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; width: 100%; margin-top: 14px; padding: 13px 15px; border: 0; background: var(--black-soft); color: var(--bone); cursor: pointer; clip-path: var(--wonk); }
+.overtime:disabled { opacity: 0.5; }
+.no-takes { display: grid; gap: 12px; justify-items: start; padding: 22px; background: var(--black-soft); clip-path: var(--wonk-big); }
+
+.take { padding: 20px 20px 22px; background: var(--q); color: var(--q-ink); clip-path: var(--wonk-big); animation: slap 0.28s cubic-bezier(0.2, 1.3, 0.4, 1); }
+.take-top { display: flex; align-items: center; gap: 14px; }
+.take-top .portrait { width: 84px; }
+.take-n { font-weight: 700; line-height: 1.35; }
+.take-n b { display: block; font-size: 1.1rem; line-height: 1.2; }
+.take h2 { margin: 16px 0 10px; font-size: clamp(4.6rem, 25vw, 7rem); line-height: 0.78; letter-spacing: -0.05em; }
+.take p { font-weight: 700; }
+.take > .bars { max-width: 330px; margin: 18px 0 22px; }
+.take > .bars > span { color: var(--q-ink); }
+.take > .bars i { height: 10px; background: rgb(0 0 0 / 0.16); }
+.take > .bars b { background: var(--ink); }
+.take-buttons { display: flex; gap: 10px; }
+.take-buttons .btn { flex: 1; padding-inline: 10px; }
+.take-buttons .btn-plain { background: var(--ink); color: var(--bone); }
+.take-again { display: grid; gap: 11px; margin-top: 14px; padding: 14px; background: rgb(22 18 17 / 0.92); clip-path: var(--wonk-small); }
+@keyframes slap { from { transform: scale(1.08) rotate(-1.2deg); opacity: 0; } }

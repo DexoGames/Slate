@@ -1,181 +1,58 @@
 import type { SVGProps } from "react";
 
 /**
- * Hand-rolled 24×24 icon set — currentColor, 2px strokes, square joins to
- * match the brutalist borders. No external icon libraries (strict CSP).
+ * Hand-drawn 24×24 icons: solid, chunky and a touch crooked, like the blocks and
+ * headings around them. No icon library: the CSP allows nothing off-origin.
  */
 type P = SVGProps<SVGSVGElement> & { size?: number };
 
-function base({ size = 16, ...rest }: P) {
-  return {
-    width: size,
-    height: size,
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 2,
-    strokeLinecap: "square" as const,
-    strokeLinejoin: "miter" as const,
-    "aria-hidden": true,
-    ...rest,
+const icon = (d: string) =>
+  function Icon({ size = 16, ...rest }: P) {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" aria-hidden {...rest}>
+        <path d={d} />
+      </svg>
+    );
   };
-}
+export const IconLeft = icon("M14.6 2 19 5.9 12.7 12.2 18.7 18.3 14.5 22 4.6 12.300Z");
+export const IconRight = icon("M9.4 2 5 5.9 11.3 12.2 5.3 18.3 9.5 22 19.4 12.300Z");
+export const IconClose = icon("M5.8 2.2 12 8.3 18.4 2 22 5.7 15.7 12 21.8 18 18.2 21.8 12 15.7 5.7 22 2 18.3 8.3 12 2.2 5.900Z");
+export const IconCheck = icon("M2 12.9 6 9 10 12.9 18.5 3.6 22.5 7.3 10.2 20.700Z");
+export const IconHelp = icon("M4.7 8.600C4.7 4.2 7.9 1.5 12.2 1.5 16.6 1.5 19.7 4 19.7 7.8 19.7 12.2 14.5 12.3 14.5 15.800H9.300C9.3 11.2 14.3 10.9 14.3 8 14.3 6.8 13.4 6 12.1 6 10.7 6 9.8 7 9.8 8.700ZM9.2 17.7 14.7 17.500V22.600H9.200Z");
+export const IconRefresh = icon("M12.2 3C14.8 3 17 4 18.6 5.600L21.8 2.500V11.500H12.700L15.6 8.600C14.7 7.8 13.5 7.4 12.2 7.4 9.6 7.4 7.5 9.5 7.5 12.200S9.6 17 12.2 17C14 17 15.5 16.1 16.3 14.600L20.3 16.600C18.8 19.6 15.7 21.5 12.2 21.5 7 21.5 3 17.3 3 12.200S7 3 12.2 3Z");
 
-export const IconMoney = (p: P) => (
-  <svg {...base(p)}>
-    <path d="M12 3v18M7 7.5h7a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h8" />
-  </svg>
-);
+// --- the six kinds of scene
+export const IconAction = icon("M12 1 14.6 7.2 21.5 4.200 18.4 10.6 23.5 14.200 17.2 15.3 17.6 22 12.2 17.8 6.9 22.500 6.8 15.500.5 14.700 5.6 10.600 2.300 4.300 9.3 7.200Z");
+export const IconLaughs = icon("M12 1.500C18 1.5 22.5 6 22.5 12S18 22.5 12 22.5 1.5 18 1.5 12 6 1.5 12 1.500ZM6.5 7V11H10V7ZM14 7V11H17.5V7ZM5.5 13C5.8 17 8.5 19.5 12 19.5S18.2 17 18.5 13Z");
+export const IconHeart = icon("M12 21.800C6 17.6 1.5 13.5 1.5 8.5 1.5 2.5 9 .8 12 5.6 15 .8 22.5 2.5 22.5 8.5 22.5 13.5 18 17.6 12 21.800Z");
+export const IconSuspense = icon("M12 4.500C17 4.5 21 7.5 23.5 12 21 16.5 17 19.5 12 19.5S3 16.500.5 12C3 7.5 7 4.5 12 4.500ZM12 7.500C9.5 7.5 7.5 9.5 7.5 12S9.5 16.5 12 16.5 16.5 14.5 16.5 12 14.5 7.5 12 7.500ZM12 10A2 2 0 1 1 12 14 2 2 0 0 1 12 10Z");
+export const IconSpectacle = icon("M1.500 21 8.500 7.500 12.500 14 15.500 9.500 22.500 21ZM17.500 1.800A3 3 0 1 1 17.500 7.800 3 3 0 0 1 17.500 1.800Z");
+export const IconDrama = icon("M2.500 3.500 21.500 2.500C21.5 13 19 22 12 22S2.500 14 2.500 3.500ZM6 8V11.500H10V8ZM14 8V11.500H18V8ZM7.500 18.500H16.500C15.5 15.8 14 14.8 12 14.800S8.500 15.8 7.500 18.500Z");
 
-export const IconCrowd = (p: P) => (
-  <svg {...base(p)}>
-    <circle cx="7" cy="8" r="3" />
-    <circle cx="17" cy="8" r="3" />
-    <path d="M2 20c0-3 2.5-5 5-5s5 2 5 5M12 20c0-3 2.5-5 5-5s5 2 5 5" />
-  </svg>
-);
+// --- the studio
+export const IconBank = icon("M12 1 23 7.500V10H1V7.500ZM3 11.500H7V18.500H3ZM10 11.500H14V18.500H10ZM17 11.500H21V18.500H17ZM1 20H23V23H1Z");
+export const IconArtists = icon("M12 1.500C18 1.5 22.7 5.5 22.7 10.5 22.7 14.5 19.8 16.2 17 16.2H14.800C13.6 16.2 13.2 17.3 13.8 18.4 14.8 20.3 14 22.5 11.5 22.5 5.8 22.5 1.3 18 1.3 12S6 1.5 12 1.500ZM5 10V13.500H8.500V10ZM8 5V8.500H11.500V5ZM14 5V8.500H17.500V5Z");
+export const IconCrowd = icon("M7.500 3A3.800 3.800 0 1 1 7.500 10.600 3.800 3.800 0 0 1 7.500 3ZM16.800 4.500A3.200 3.200 0 1 1 16.800 10.900 3.200 3.200 0 0 1 16.800 4.500ZM.8 21C.8 15.500 3.500 12.300 7.500 12.300S14.200 15.500 14.200 21ZM16 21C16 17.500 15.200 15 13.900 13.200 14.8 12.700 15.8 12.500 16.800 12.500 20.700 12.500 23.200 15.500 23.200 21Z");
+export const IconCritics = icon("M12 1 15.300 8 23 9 17.300 14.300 18.800 22 12 18.200 5.200 22 6.700 14.300 1 9 8.700 8Z");
+export const IconCamera = icon("M1.500 6H15.500V18.500H1.500ZM17 10 22.500 6.500V18L17 14.500Z");
+export const IconLetter = icon("M1.500 4H22.500V6.500L12 13.500 1.500 6.500ZM1.500 9.500 12 16.500 22.500 9.500V20.500H1.500Z");
+export const IconLock = icon("M6 10V7.500C6 4 8.500 1.500 12 1.500S18 4 18 7.500V10H20.500V22.500H3.500V10ZM9.500 10H14.500V7.500C14.500 6 13.500 5 12 5S9.500 6 9.500 7.500Z");
+export const IconPen = icon("M16 1.500 22.500 8 9 21.500 1.500 22.500 2.500 15Z");
+export const IconTrophy = icon("M6 1.500H18V4H22.500C22.500 9.500 20.500 12.500 16.800 13 15.900 14.200 14.800 15 13.800 15.400V18.500H18V22.500H6V18.500H10.200V15.400C9.200 15 8.100 14.200 7.200 13 3.500 12.500 1.500 9.500 1.500 4H6ZM4.300 6.800C4.600 8.300 5.200 9.300 6.200 9.900L6 6.800ZM19.700 6.800H18L17.800 9.900C18.800 9.300 19.400 8.300 19.700 6.800Z");
 
-export const IconCritic = (p: P) => (
-  <svg {...base(p)}>
-    <path d="M14 4l6 6-10 10H4v-6L14 4zM12 6l6 6" />
-  </svg>
-);
-
-export const IconLegacy = (p: P) => (
-  <svg {...base(p)}>
-    <path d="M6 3c-2 5-2 10 6 18 8-8 8-13 6-18M6 3c3 1 9 1 12 0" />
-  </svg>
-);
-
-export const IconVision = (p: P) => (
-  <svg {...base(p)}>
-    <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" />
-    <circle cx="12" cy="12" r="3" />
-  </svg>
-);
-
-export const IconDirector = (p: P) => (
-  <svg {...base(p)}>
-    <path d="M5 10h14M7 10l-2 10M17 10l2 10M8 10V5h8v5M8 14h8" />
-  </svg>
-);
-
-export const IconWriter = (p: P) => (
-  <svg {...base(p)}>
-    <path d="M20 4c-8 1-13 6-15 16 6-1 12-6 13-14M5 20c3-6 7-10 12-13" />
-  </svg>
-);
-
-export const IconActor = (p: P) => (
-  <svg {...base(p)}>
-    <path d="M12 2l2.9 6.3L21 9.2l-4.8 4.4L17.8 20 12 16.6 6.2 20l1.6-6.4L3 9.2l6.1-.9L12 2z" />
-  </svg>
-);
-
-export const IconScript = (p: P) => (
-  <svg {...base(p)}>
-    <path d="M6 2h12v20H6zM9 7h6M9 11h6M9 15h4" />
-  </svg>
-);
-
-export const IconCamera = (p: P) => (
-  <svg {...base(p)}>
-    <rect x="2" y="7" width="13" height="12" />
-    <path d="M15 11l7-4v10l-7-4" />
-  </svg>
-);
-
-export const IconCalendar = (p: P) => (
-  <svg {...base(p)}>
-    <rect x="3" y="5" width="18" height="16" />
-    <path d="M3 10h18M8 2v6M16 2v6" />
-  </svg>
-);
-
-export const IconDice = (p: P) => (
-  <svg {...base(p)}>
-    <rect x="3" y="3" width="18" height="18" />
-    <path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01" strokeWidth={3} />
-  </svg>
-);
-
-export const IconShield = (p: P) => (
-  <svg {...base(p)}>
-    <path d="M12 2l8 3v7c0 5-3.5 8-8 10-4.5-2-8-5-8-10V5l8-3z" />
-  </svg>
-);
-
-export const IconScissors = (p: P) => (
-  <svg {...base(p)}>
-    <circle cx="6" cy="6" r="3" />
-    <circle cx="6" cy="18" r="3" />
-    <path d="M8.5 8L21 20M8.5 16L21 4" />
-  </svg>
-);
-
-export const IconMegaphone = (p: P) => (
-  <svg {...base(p)}>
-    <path d="M3 10v4h3l8 5V5l-8 5H3zM18 8a6 6 0 0 1 0 8" />
-  </svg>
-);
-
-export const IconTrophy = (p: P) => (
-  <svg {...base(p)}>
-    <path d="M7 3h10v6a5 5 0 0 1-10 0V3zM7 5H3v2a4 4 0 0 0 4 4M17 5h4v2a4 4 0 0 1-4 4M12 14v4M8 21h8M12 18v3" />
-  </svg>
-);
-
-export const IconReel = (p: P) => (
-  <svg {...base(p)}>
-    <circle cx="12" cy="12" r="9" />
-    <circle cx="12" cy="7.5" r="1.6" />
-    <circle cx="7.5" cy="12" r="1.6" />
-    <circle cx="16.5" cy="12" r="1.6" />
-    <circle cx="12" cy="16.5" r="1.6" />
-    <path d="M12 21h9" />
-  </svg>
-);
-
-export const IconFlame = (p: P) => (
-  <svg {...base(p)}>
-    <path d="M12 2c1 4-5 6-5 12a5 5 0 0 0 10 0c0-3-1.5-4.5-2.5-6-1 1.5-1.5 2-2.5 2 .5-3 .5-5 0-8z" />
-  </svg>
-);
-
-export const IconWarning = (p: P) => (
-  <svg {...base(p)}>
-    <path d="M12 3L2 21h20L12 3zM12 10v5M12 18v.01" />
-  </svg>
-);
-
-export const IconLock = (p: P) => (
-  <svg {...base(p)}>
-    <rect x="5" y="11" width="14" height="10" />
-    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-  </svg>
-);
-
-export const IconChevron = (p: P) => (
-  <svg {...base(p)}>
-    <path d="M9 4l8 8-8 8" />
-  </svg>
-);
-
-export const IconClose = (p: P) => (
-  <svg {...base(p)}>
-    <path d="M5 5l14 14M19 5L5 19" />
-  </svg>
-);
-
-export const IconPopcorn = (p: P) => (
-  <svg {...base(p)}>
-    <path d="M6 9l2 12h8l2-9M5 9c-2-5 3-7 5-5 1-3 7-3 7 1 3 0 4 4 0 5-4 1-9 1-12-1z" />
-  </svg>
-);
-
-export const IconPalette = (p: P) => (
-  <svg {...base(p)}>
-    <path d="M12 3a9 9 0 1 0 0 18c2 0 2-1.4 1.4-2.4-.8-1.4.2-2.6 1.8-2.6H17a5 5 0 0 0 4-5c0-5-4-8-9-8z" />
-    <path d="M8 9h.01M8 14h.01M12 7h.01M16 9h.01" strokeWidth={3} />
-  </svg>
-);
+// --- the picture language: what a choice does, without saying it
+export const IconUp = icon("M12 3.500 22 18.500 2 19.500Z");
+export const IconDown = icon("M12 20.500 2 5.500 22 4.500Z");
+export const IconFlame = icon("M12.500 1C13.500 5.500 19.800 8.500 19.800 15 19.800 19.600 16.500 23 12 23S4.200 19.600 4.200 15C4.200 11.500 6 9.500 7.500 7 8.200 8.800 9 9.800 10.300 10.500 10.200 7 10.600 4 12.500 1Z");
+export const IconClap = icon("M1.500 10H22.500V21.500H1.500ZM1.300 5.500 5 4.700 7.500 8.500 3 8.700ZM8 4 11.800 3.200 14.300 7 10.500 7.900ZM14.800 2.500 18.700 1.700 21.300 5.500 17.300 6.400Z");
+export const IconHalf = icon("M12 1.500A10.500 10.500 0 1 1 12 22.500 10.500 10.500 0 0 1 12 1.500ZM12 4.800V19.200A7.200 7.200 0 0 0 12 4.800Z");
+export const IconWord = icon("M1.500 3H22.500V17H12L6 22.500V17H1.500Z");
+export const IconCoin = icon("M12 1.500A10.500 10.500 0 1 1 12 22.500 10.500 10.500 0 0 1 12 1.500ZM10.500 5V7C8.500 7.400 7.500 8.600 7.500 10.200 7.500 13.500 13.500 12.600 13.500 14.200 13.500 15.500 10 15.300 8 14L7.200 16C8.100 16.700 9.300 17.100 10.500 17.200V19H13.500V17C15.500 16.600 16.600 15.400 16.600 13.700 16.600 10.300 10.500 11.300 10.500 9.800 10.500 8.800 13.300 8.700 15.300 9.800L16 7.800C15.300 7.400 14.400 7.100 13.500 7V5Z");
+export const IconTicket = icon("M1.500 5H22.500V9.500A2.500 2.500 0 0 0 22.500 14.500V19H1.500V14.500A2.500 2.500 0 0 0 1.500 9.500ZM14 7.500V10H16V7.500ZM14 14V16.500H16V14Z");
+export const IconScissors = icon("M5.500 1.500 12 9.500 18.500 1.500 21.500 4 14.200 12.700 15.700 14.500A4.500 4.500 0 1 1 13 16.800L12 15.500 11 16.800A4.500 4.500 0 1 1 8.300 14.500L9.800 12.700 2.500 4ZM6.500 17.300A1.600 1.600 0 1 0 6.500 20.500 1.600 1.600 0 0 0 6.500 17.300ZM17.500 17.300A1.600 1.600 0 1 0 17.500 20.500 1.600 1.600 0 0 0 17.500 17.300Z");
+export const IconPoster = icon("M4 1.500H20V22.500H4ZM7 4.500V14H17V4.500ZM7 16.500V19H14V16.500Z");
+export const IconCalendar = icon("M5.500 1.500H9V4H15V1.500H18.500V4H22.500V22H1.500V4H5.500ZM4.500 10V19H19.500V10Z");
+export const IconScreen = icon("M1.500 3H22.500V17.500H14V20H17.500V22.500H6.500V20H10V17.500H1.500ZM10 7V14L16 10.500Z");
+export const IconLoud = icon("M2 9H7L14 3V21L7 15H2ZM16.500 7.500C20.500 9 20.500 15 16.500 16.500ZM18.500 2.500C25 6 25 18 18.500 21.500L17.800 19C22 16 22 8 17.800 5Z");
+export const IconBolt = icon("M14.500 1 4 13.500H10.500L8.500 23 20 9.500H13.500Z");
+export const IconSun = icon("M12 6.500A5.500 5.500 0 1 1 12 17.500 5.500 5.500 0 0 1 12 6.500ZM10.500 1H13.500V4.500H10.500ZM10.500 19.500H13.500V23H10.500ZM1 10.500H4.500V13.500H1ZM19.500 10.500H23V13.500H19.500ZM3.200 5.300 5.300 3.200 7.800 5.700 5.700 7.800ZM16.200 18.300 18.300 16.200 20.800 18.700 18.700 20.800ZM3.200 18.700 5.700 16.200 7.800 18.300 5.300 20.800ZM16.200 5.700 18.700 3.200 20.800 5.300 18.300 7.800Z");

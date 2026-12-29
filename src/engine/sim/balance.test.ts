@@ -1,118 +1,51 @@
 import { describe, expect, it } from "vitest";
-import { TUNING } from "../tuning";
-import { runBatch, type CampaignSummary } from "./bots";
+import { scoreNow } from "../game";
+import { BOTS, play } from "./bots";
 
 /**
- * The balance harness. These assertions ARE the design contract:
- * - pure safety survives but cannot build Legacy;
- * - pure vision makes the great films and the most corpses;
- * - balance beats both on average but never dominates;
- * - double-high acclaim stays rare.
- * Run `npm run sim` for the verbose distribution tables.
+ * What the balance has to do, checked by pretend players. If a change to
+ * tuning.ts breaks one of these, the game has lost its pull between money and art.
  */
-
-const N = 60;
-const YEARS = TUNING.campaignYears;
-
-function stats(rows: CampaignSummary[]) {
-  const mean = (f: (r: CampaignSummary) => number) =>
-    rows.reduce((s, r) => s + f(r), 0) / rows.length;
-  return {
-    bankruptRate: mean((r) => (r.bankrupt ? 1 : 0)),
-    meanLegacy: mean((r) => r.legacyPoints),
-    meanProfit: mean((r) => r.lifetimeProfit),
-    meanReleased: mean((r) => r.released),
-    meanScore: mean((r) => r.finalScore),
-    highBothRate:
-      rows.reduce((s, r) => s + r.highBoth, 0) /
-      Math.max(1, rows.reduce((s, r) => s + r.released, 0)),
-    meanBestLegacy: mean((r) => r.bestFilmLegacy),
+const GAMES = 40;
+const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+const results = new Map<string, { score: number; won: number; lostBank: number; lostArtists: number; quarters: number }>();
+const run = (name: string) => {
+  const seen = results.get(name);
+  if (seen) return seen;
+  const ends = Array.from({ length: GAMES }, (_, i) => play(i + 1, BOTS[name], 5).end);
+  const share = (f: (g: (typeof ends)[number]) => boolean) => ends.filter(f).length / GAMES;
+  const r = {
+    score: mean(ends.map((g) => scoreNow(g, true).total)),
+    won: share((g) => !!g.over?.won),
+    lostBank: share((g) => g.over?.reason === "bank"),
+    lostArtists: share((g) => g.over?.reason === "artists"),
+    quarters: mean(ends.map((g) => g.clock.year * 4 + g.clock.season)),
   };
-}
+  results.set(name, r);
+  return r;
+};
 
-describe("policy bots (the no-dominant-strategy contract)", () => {
-  const safety = stats(runBatch("maxSafety", N, YEARS));
-  const vision = stats(runBatch("maxVision", N, YEARS));
-  const balanced = stats(runBatch("balanced", N, YEARS));
-  const selective = stats(runBatch("selectiveDeny", N, YEARS));
-  const farmer = stats(runBatch("franchiseFarmer", N, YEARS));
-  const hype = stats(runBatch("hypeAbuser", N, YEARS));
-  const micro = stats(runBatch("microBudget", N, YEARS));
-  const nurture = stats(runBatch("nurture", N, YEARS));
-
-  it("prints the tuning table", () => {
-    console.table({ safety, vision, balanced, selective, farmer, hype, micro, nurture });
+describe("balance", () => {
+  it("only chasing money loses the artists", () => expect(run("money").lostArtists).toBeGreaterThan(0.6));
+  it("only chasing art loses the bank", () => expect(run("art").lostBank).toBeGreaterThan(0.6));
+  it("playing both sides is the way to win", () => {
+    const both = run("juggler");
+    expect(both.score).toBeGreaterThan(run("money").score * 3);
+    expect(both.score).toBeGreaterThan(run("art").score * 3);
+    expect(both.won).toBeGreaterThan(0.5);
+    expect(both.won).toBeLessThan(0.92);
   });
-
-  it("micro-budget is viable but not a dominant strategy", () => {
-    // cheap films are a real, survivable path…
-    expect(micro.meanReleased).toBeGreaterThan(3);
-    expect(micro.bankruptRate).toBeLessThan(0.5);
-    // …but they don't run away with the composite score
-    expect(micro.meanScore).toBeLessThanOrEqual(Math.max(selective.meanScore, balanced.meanScore) * 1.1);
+  it("meeting everyone halfway every time makes mush", () => expect(run("halfway").score).toBeLessThan(run("juggler").score / 3));
+  it("selling everything to streaming isn't a plan", () => expect(run("streamer").score).toBeLessThan(run("juggler").score / 3));
+  it("small and big films are both worth making", () => {
+    const ratio = run("tiny").score / run("big").score;
+    expect(ratio).toBeGreaterThan(0.55);
+    expect(ratio).toBeLessThan(1.8);
   });
-
-  it("nurture is a viable, distinctive path: the most beloved films, competitive score", () => {
-    // building people is survivable and productive
-    expect(nurture.bankruptRate).toBeLessThan(0.5);
-    expect(nurture.meanReleased).toBeGreaterThan(3);
-    // passion + persistent chemistry + growth surface as the HIGHEST rate of
-    // double-high acclaim — the nurture fantasy pays off in the films themselves
-    expect(nurture.highBothRate).toBeGreaterThan(balanced.highBothRate);
-    // it competes with the balanced default without dominating selective play
-    expect(nurture.meanScore).toBeGreaterThan(balanced.meanScore * 0.9);
-    expect(nurture.meanScore).toBeLessThanOrEqual(selective.meanScore * 1.1);
+  it("a casual player has a real chance, and guessing does not", () => {
+    expect(run("casual").won).toBeGreaterThan(0.2);
+    expect(run("casual").won).toBeLessThan(run("juggler").won);
+    expect(run("random").won).toBeLessThan(0.05);
   });
-
-  it("franchise farming is safe money that starves legacy", () => {
-    expect(farmer.bankruptRate).toBeLessThanOrEqual(balanced.bankruptRate);
-    expect(farmer.meanLegacy).toBeLessThan(balanced.meanLegacy);
-  });
-
-  it("shouting EVENT at everything is not a dominant strategy", () => {
-    // the under-delivery penalty must keep the abuser from running away with it
-    expect(hype.meanScore).toBeLessThanOrEqual(Math.max(balanced.meanScore, selective.meanScore) * 1.05);
-  });
-
-  it("selective denial beats indulging everyone (deny-some is optimal)", () => {
-    // the good reader of reputations out-scores grant-all at no worse survival
-    expect(selective.meanScore).toBeGreaterThan(vision.meanScore);
-    expect(selective.bankruptRate).toBeLessThanOrEqual(vision.bankruptRate);
-  });
-
-  it("bots actually play: everyone releases films", () => {
-    expect(safety.meanReleased).toBeGreaterThan(3);
-    // vision is the riskiest way to live and, under the tighter v3 economy
-    // (the town's cut + tier overhead), the naive all-in bot bankrupts sooner
-    expect(vision.meanReleased).toBeGreaterThan(1.2);
-    expect(balanced.meanReleased).toBeGreaterThan(3);
-  });
-
-  it("safety starves legacy; vision feeds it (per film — volume can't buy taste)", () => {
-    const safetyPerFilm = safety.meanLegacy / Math.max(0.01, safety.meanReleased);
-    const visionPerFilm = vision.meanLegacy / Math.max(0.01, vision.meanReleased);
-    const balancedPerFilm = balanced.meanLegacy / Math.max(0.01, balanced.meanReleased);
-    expect(safetyPerFilm).toBeLessThan(visionPerFilm / 2);
-    expect(safetyPerFilm).toBeLessThan(balancedPerFilm / 2);
-  });
-
-  it("vision is the riskier way to live", () => {
-    expect(vision.bankruptRate).toBeGreaterThanOrEqual(safety.bankruptRate);
-  });
-
-  it("no strategy dominates the composite score", () => {
-    const scores = [safety.meanScore, vision.meanScore, balanced.meanScore];
-    const max = Math.max(...scores);
-    const min = Math.min(...scores);
-    // the gap between best and worst policy stays inside a band —
-    // if one runs away with it, the game is solved
-    expect(max).toBeGreaterThan(0);
-    expect(min / max).toBeGreaterThan(0.25);
-  });
-
-  it("double-high acclaim is rare", () => {
-    const all =
-      (safety.highBothRate + vision.highBothRate + balanced.highBothRate) / 3;
-    expect(all).toBeLessThan(0.08);
-  });
+  it("even a bad studio lasts a couple of years", () => expect(run("random").quarters).toBeGreaterThan(7));
 });

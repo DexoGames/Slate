@@ -1,87 +1,156 @@
 :root {
-    /* --- brand: "Velvet Rope" — deep red-carpet crimson, premiere-night warmth ---
-       The primary accent. A rich curtain-red, leaned slightly toward wine so it
-       stays distinct from the alarm-red danger and the orange crowd stat. */
-    --velvet: #c02a44;
-    --velvet-deep: #7d1628;
-    --velvet-bright: #e24a63; /* hover / active highlight */
-    --velvet-ink: #fff1ef; /* light text on velvet */
-    --velvet-rgb: 192, 42, 68;
-    --velvet-veil: rgba(192, 42, 68, 0.16); /* faint fills / selected states */
+    /* --- the two sides. Everything on the money side is amber, everything on
+       the art side is violet, everywhere in the game. --- */
+    --money: #ffb84d;
+    --money-dark: #3b2b15;
+    --art: #ae8df0;
+    --art-dark: #2b2340;
 
-    /* Legacy brand aliases — the codebase says `--orange` in ~60 places to mean
-       "brand accent". Repointed to velvet so the whole app re-skins from here.
-       (The crowd STAT keeps its own warm hue via --stat-crowd below.) */
-    --orange: var(--velvet);
-    --orange-deep: var(--velvet-deep);
-    --orange-ink: var(--velvet-ink);
-    --orange-rgb: var(--velvet-rgb);
+    /* --- brand: the red curtain, on dexo.games' warm black and cream --- */
+    --accent: #dc4453;
+    --accent-deep: #b93342;
+    --accent-dark: #3a1a1d;
+    --accent-ink: #fff3e4;
 
-    /* --- warm dark base: espresso & oxblood, not neutral black ---
-       Reads like a dim premiere house — dark browns warmed from the top by
-       stage light, never a cold tech black. */
-    --black: #170d0a; /* warm near-black (espresso) */
-    --black-soft: #241512; /* raised surfaces — warm cocoa */
-    --black-soft-2: #31201b; /* second-level raised surface */
-    --cream: #f0e9db; /* warm paper */
+    --black: #161211;
+    --black-soft: #241e1c;
+    --black-soft-2: #3a312e;
+    --cream: #f4e8d6;
+    --cream-soft: #e5d7c2;
+    --ink: #161211;
+    --bone: #f4e8d6;
+    --bone-dim: #b0a398;
+    --bone-faint: #94877d;
 
-    --ink: #1a130d; /* text on cream */
-    --bone: #f0e9db; /* text on dark */
-    --bone-dim: #a2907f; /* muted text on dark — warm taupe */
+    --good: #6cc276;
+    --bad: #f0675c;
 
-    --line-on-black: rgba(240, 233, 219, 0.10);
-    --line-strong: rgba(240, 233, 219, 0.22);
+    /* --- a colour for each kind of film --- */
+    --g-drama: #7fc4b4;
+    --g-comedy: #ffc94d;
+    --g-thriller: #9d86e0;
+    --g-horror: #b45fc4;
+    --g-action: #f2693f;
+    --g-scifi: #45c8c9;
+    --g-romance: #f58bb0;
+    --g-crime: #cf9558;
+    --g-family: #7cc466;
+    --g-war: #a9aa62;
+    --g-musical: #f5a04a;
 
-    /* gold award accent — the yellow of the palette, used as a real block fill */
-    --gold: #f0b429;
-    --gold-ink: #3a2602; /* text on gold */
+    --font-display: "Dexo", "Arial Black", system-ui, sans-serif;
+    --font-text: "Nunito", system-ui, sans-serif;
 
-    /* --- the four stat axes: used EVERYWHERE, never re-mapped --- */
-    --stat-money: #1f9d55; /* box office / cash — deep bill-green, reserved for money */
-    --stat-money-ink: #eafff2;
-    --stat-crowd: #ff6a3d; /* mainstream acclaim — warm ticket-orange */
-    --stat-critic: #3aabff; /* critical / arty acclaim */
-    --stat-legacy: #f0b429; /* legacy (gold) */
+    /* slightly crooked blocks, as on dexo.games */
+    --wonk: polygon(0 1.5px, 100% 0, calc(100% - 1.5px) 100%, 1px calc(100% - 1px));
+    --wonk-2: polygon(1px 0, 100% 1.5px, calc(100% - 1px) calc(100% - 1px), 0 100%);
+    --wonk-small: polygon(0 1px, 100% 0, calc(100% - 0.7px) 100%, 0.4px calc(100% - 0.6px));
+    --wonk-big: polygon(0 3px, 100% 0, calc(100% - 2.5px) 100%, 2.5px calc(100% - 2px));
+    --wonk-big-2: polygon(2.5px 0, 100% 3px, calc(100% - 2px) calc(100% - 2.5px), 0 100%);
 
-    /* vision preservation is cream — it visibly chips away */
-    --vision: #f0e9db;
-    --danger: #e8502f; /* bankruptcy, COMPROMISED stamps — orange alarm-red */
+    --wide: 1040px;
+    --gutter: 16px;
+    --safe-b: env(safe-area-inset-bottom, 0px);
+}
 
-    /* --- genre accents: bold semantic colour, distinct from the stat axes --- */
-    --g-drama: #7ec6b8; /* teal */
-    --g-comedy: #ffc83a; /* sunflower */
-    --g-thriller: #b083f0; /* violet */
-    --g-horror: #9a3fb0; /* purple */
-    --g-action: #ff5a2c; /* blaze orange */
-    --g-scifi: #35d6c6; /* cyan */
-    --g-romance: #ff85b3; /* rose */
-    --g-crime: #c98a4a; /* tobacco */
-    --g-family: #6fc95f; /* leaf */
-    --g-war: #a3a35a; /* olive */
-    --g-musical: #ffa63d; /* amber */
+/* --- per-genre display faces (SIL OFL, self-hosted) --- */
+@font-face {
+    font-family: "Title drama";
+    src: url("/fonts/t-drama-instrument-serif.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    size-adjust: 122%;
+}
 
-    --font-display: "Archivo Black", "Arial Black", system-ui, sans-serif;
-    --font-mono: "JetBrains Mono", ui-monospace, "Courier New", monospace;
+@font-face {
+    font-family: "Title comedy";
+    src: url("/fonts/t-comedy-lilita-one.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    size-adjust: 96%;
+}
 
-    /* --- per-genre display faces — each genre gets an unmistakable but legible
-       voice: bold, upright (no italics), readable from across the room. Crime and
-       family kept from the original set; the rest are heavier, cleaner faces. */
-    --font-genre-drama: "DM Serif Display", Georgia, serif;
-    --font-genre-comedy: "Titan One", var(--font-display);
-    --font-genre-thriller: "Oswald", var(--font-display);
-    --font-genre-horror: "Rye", var(--font-display);
-    --font-genre-action: "Alfa Slab One", var(--font-display);
-    --font-genre-scifi: "Russo One", var(--font-display);
-    --font-genre-romance: "Yeseva One", Georgia, serif;
-    --font-genre-crime: "Special Elite", var(--font-mono);
-    --font-genre-family: "Fredoka", var(--font-display);
-    --font-genre-war: "Black Ops One", var(--font-display);
-    --font-genre-musical: "Bungee", var(--font-display);
+@font-face {
+    font-family: "Title thriller";
+    src: url("/fonts/t-thriller-bebas-neue.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    size-adjust: 112%;
+}
 
-    --notch: 9px; /* corner cut on commit/spend buttons — a distinct SHAPE from square nav */
+@font-face {
+    font-family: "Title horror";
+    src: url("/fonts/t-horror-pirata-one.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    size-adjust: 116%;
+}
 
-    --maxw: 1280px; /* app shell width */
-    --hud-h: 56px; /* fixed top HUD height */
+@font-face {
+    font-family: "Title action";
+    src: url("/fonts/t-action-anton.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    size-adjust: 94%;
+}
+
+@font-face {
+    font-family: "Title scifi";
+    src: url("/fonts/t-scifi-teko.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    size-adjust: 118%;
+}
+
+@font-face {
+    font-family: "Title romance";
+    src: url("/fonts/t-romance-lobster.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    size-adjust: 104%;
+}
+
+@font-face {
+    font-family: "Title crime";
+    src: url("/fonts/t-crime-rokkitt.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    size-adjust: 108%;
+}
+
+@font-face {
+    font-family: "Title family";
+    src: url("/fonts/t-family-boogaloo.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    size-adjust: 108%;
+}
+
+@font-face {
+    font-family: "Title war";
+    src: url("/fonts/t-war-big-shoulders-stencil.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    size-adjust: 108%;
+}
+
+@font-face {
+    font-family: "Title musical";
+    src: url("/fonts/t-musical-ranchers.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    size-adjust: 112%;
 }
 
 * {
@@ -91,144 +160,49 @@
 }
 
 html {
-    scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+    /* the play surface is a fixed board — never bounce-scroll it on iOS */
+    overscroll-behavior-y: none;
 }
 
 body {
-    font-family: var(--font-mono);
-    /* warm stage light spilling from the top edge — like house lights on a
-       red curtain: a deep oxblood glow fading into espresso dark */
-    background: radial-gradient(125% 90% at 50% -20%, #3a1210 0%, var(--black) 58%) fixed;
-    background-color: var(--black);
+    font-family: var(--font-text);
+    font-weight: 600;
+    background: var(--black);
     color: var(--bone);
-    line-height: 1.6;
+    line-height: 1.5;
     overflow-x: hidden;
+    min-height: 100dvh;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
 }
 
-/* --- self-hosted fonts (SIL OFL), copied from dexo.games --- */
+/* --- self-hosted fonts (SIL OFL), sized to match dexo.games --- */
 @font-face {
-    font-family: "Archivo Black";
-    src: url("/fonts/archivo-black-400.woff2") format("woff2");
+    font-family: "Dexo";
+    src: url("/fonts/darker-grotesque-900.woff2") format("woff2");
     font-weight: 400;
-    font-style: normal;
     font-display: swap;
+    size-adjust: 131%;
+    ascent-override: 66%;
+    descent-override: 10%;
+    line-gap-override: 0%;
 }
 
 @font-face {
-    font-family: "JetBrains Mono";
-    src: url("/fonts/jetbrains-mono-400.woff2") format("woff2");
+    font-family: "Nunito";
+    src: url("/fonts/nunito-variable.woff2") format("woff2");
+    font-weight: 200 1000;
+    font-display: swap;
+    size-adjust: 109%;
+}
+
+h1, h2, h3 {
+    font-family: var(--font-display);
     font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "JetBrains Mono";
-    src: url("/fonts/jetbrains-mono-500.woff2") format("woff2");
-    font-weight: 500;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "JetBrains Mono";
-    src: url("/fonts/jetbrains-mono-700.woff2") format("woff2");
-    font-weight: 700;
-    font-style: normal;
-    font-display: swap;
-}
-
-/* --- per-genre display faces (SIL OFL, self-hosted) --- */
-@font-face {
-    font-family: "DM Serif Display";
-    src: url("/fonts/g-drama-dmserif.woff2") format("woff2");
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Titan One";
-    src: url("/fonts/g-comedy-titanone.woff2") format("woff2");
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Oswald";
-    src: url("/fonts/g-thriller-oswald.woff2") format("woff2");
-    font-weight: 700;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Rye";
-    src: url("/fonts/g-horror-rye.woff2") format("woff2");
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Alfa Slab One";
-    src: url("/fonts/g-action-alfaslab.woff2") format("woff2");
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Russo One";
-    src: url("/fonts/g-scifi-russoone.woff2") format("woff2");
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Yeseva One";
-    src: url("/fonts/g-romance-yeseva.woff2") format("woff2");
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Special Elite";
-    src: url("/fonts/g-crime-specialelite.woff2") format("woff2");
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Fredoka";
-    src: url("/fonts/g-family-fredoka.woff2") format("woff2");
-    font-weight: 600;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Black Ops One";
-    src: url("/fonts/g-war-blackopsone.woff2") format("woff2");
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Bungee";
-    src: url("/fonts/g-musical-bungee.woff2") format("woff2");
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
+    letter-spacing: -0.025em;
+    line-height: 1;
 }
 
 img {
@@ -238,20 +212,48 @@ img {
 button {
     font-family: inherit;
     color: inherit;
+    /* kill the 300ms tap delay and the grey flash on mobile */
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
 }
 
-/* keyboard focus ring in the brand colour */
+input {
+    font-family: inherit;
+}
+
+a {
+    color: var(--accent);
+}
+
 :focus-visible {
-    outline: 2px solid var(--orange);
+    outline: 3px solid var(--bone);
     outline-offset: 2px;
 }
 
 ::selection {
-    background: var(--orange);
-    color: var(--orange-ink);
+    background: var(--accent);
+    color: var(--accent-ink);
 }
 
-/* motion is information here, but never required information */
+/* screen-reader-only, for live regions and icon-button labels */
+.sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.page {
+    position: relative;
+    min-height: 100dvh;
+}
+
+/* motion carries meaning here, but is never the only carrier */
 @media (prefers-reduced-motion: reduce) {
 
     *,

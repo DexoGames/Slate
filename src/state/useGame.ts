@@ -1,28 +1,25 @@
-import { useEffect, useReducer } from "react";
-import type { GameState } from "../engine/types";
-import { gameReducer, type Action } from "./gameReducer";
-import { loadGame, saveGame } from "./persistence";
+import { useCallback, useEffect, useState } from "react";
+import { newGame, rankOf, reducer, type Action } from "../engine/game";
+import type { GameState, Mode } from "../engine/types";
+import { load, save } from "../lib/storage";
+import { addBest, loadGame, saveGame } from "./persistence";
 
-/** Sentinel pre-game state: `null` game means we're on the title screen. */
-type Shell = { game: GameState | null };
-
-function shellReducer(shell: Shell, action: Action): Shell {
-  if (action.type === "NEW_GAME") {
-    return { game: gameReducer(shell.game ?? ({} as GameState), action) };
-  }
-  if (!shell.game) return shell;
-  return { game: gameReducer(shell.game, action) };
-}
+export type Do = (a: Action) => void;
 
 export function useGame() {
-  const [shell, dispatch] = useReducer(shellReducer, undefined, () => ({
-    game: loadGame(),
-  }));
+  const [game, setGame] = useState<GameState | null>(loadGame);
 
-  // autosave on every state change
   useEffect(() => {
-    if (shell.game) saveGame(shell.game);
-  }, [shell.game]);
+    if (!game) return;
+    saveGame(game);
+    // one line in the records, the first time a game ends
+    if (!game.over || game.mode.kind !== "campaign" || load<number>("counted", -1) === game.seed) return;
+    save("counted", game.seed);
+    addBest({ studio: game.studioName, years: game.mode.years, total: game.over.score.total, grade: game.over.score.grade, rank: rankOf(game) });
+  }, [game]);
 
-  return { game: shell.game, dispatch: dispatch as (a: Action) => void };
+  const act = useCallback<Do>((a) => setGame((g) => (g ? reducer(g, a) : g)), []);
+  const begin = useCallback((name: string, mode: Mode) => setGame(newGame(Math.floor(Math.random() * 2 ** 31), name, mode)), []);
+
+  return { game, act, begin };
 }

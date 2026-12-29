@@ -1,13 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" fill="#0d0d0d"/>
-  <!-- clapperboard top, hinged open -->
-  <g transform="rotate(-12 8 26)">
-    <rect x="6" y="14" width="52" height="12" fill="#ff5a36"/>
-    <path d="M12 14l8 12h8l-8-12zM28 14l8 12h8l-8-12zM44 14l8 12h8l-8-12z" fill="#0d0d0d" opacity="0.85"/>
-  </g>
-  <!-- board -->
-  <rect x="6" y="30" width="52" height="26" fill="#ece6db"/>
-  <rect x="6" y="30" width="52" height="26" fill="none" stroke="#0d0d0d" stroke-width="2"/>
-  <rect x="12" y="37" width="28" height="4" fill="#14130f"/>
-  <rect x="12" y="46" width="18" height="4" fill="#14130f"/>
+  <path d="M0 1L64 0L63 64L1 63Z" fill="#dc4453"/>
+  <path d="M9 20L54 11L56 21L11 30Z" fill="#f4e8d6"/>
+  <path d="M15 18.800L23 17.200L30.500 26.100L22.500 27.700ZM31 15.600L39 14L46.500 22.900L38.500 24.500Z" fill="#161211"/>
+  <path d="M10 33L55 32L54 54L11 55Z" fill="#161211"/>
 </svg>
