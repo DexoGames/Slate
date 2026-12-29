@@ -40,7 +40,7 @@
 .walled .front-low { padding-top: 18px; }
 .walled .clap { display: none; }
 @media (max-width: 859px) {
-    .walled .wall { flex: none; height: min(94vw, 47dvh); }
+    .walled .wall { flex: none; height: min(96vw, 48dvh); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), 0 100%); }
     .walled .front-top h1 { margin-top: 24px; font-size: clamp(5rem, 29vw, 9rem); }
     .walled .front-low { flex: none; }
 }
