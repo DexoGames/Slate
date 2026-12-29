@@ -1,4 +1,7 @@
-.front { min-height: 100dvh; display: flex; flex-direction: column; }
+.front { position: relative; min-height: 100dvh; display: flex; flex-direction: column; }
+.front-account { position: absolute; z-index: 1; top: 14px; right: 14px; background: var(--black); clip-path: var(--wonk); }
+.front-account:empty { display: none; }
+.front-account button { min-height: 44px; padding: 6px 14px 7px 11px; font-weight: 800; }
 .front-in { width: 100%; max-width: 520px; margin: 0 auto; padding: 0 22px; }
 .front-top { display: flex; align-items: flex-end; flex: 1 1 46%; padding: 48px 0 34px; background: var(--accent); color: var(--accent-ink); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), 0 100%); }
 .front-top h1 { margin: 16px 0 10px -4px; font-size: clamp(6rem, 34vw, 10rem); line-height: 0.72; letter-spacing: -0.06em; }
@@ -9,6 +12,7 @@
 .front-go b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 1.75rem; line-height: 1; margin-bottom: 4px; }
 .front-go span { display: flex; justify-content: space-between; gap: 12px; font-weight: 700; color: #6b5d52; }
 .front-go i { flex: none; font-style: normal; }
+.front-other { display: grid; align-content: center; min-height: 46px; padding-block: 8px 9px; background: var(--cream-soft); clip-path: var(--wonk); }
 .front-best { margin-top: 20px; }
 .front-best h2 { font-size: 1.15rem; margin-bottom: 6px; }
 .front-best ol { list-style: none; }

@@ -53,6 +53,33 @@
     /* the height of the window; smaller where a screen is zoomed */
     --vh: 100dvh;
     --safe-b: env(safe-area-inset-bottom, 0px);
+
+    /* --- the dexo.games account panel --- */
+    --dx-bg: var(--black-soft);
+    --dx-ink: var(--bone);
+    --dx-soft: var(--bone-dim);
+    --dx-line: var(--black-soft-2);
+    --dx-top: var(--accent);
+    --dx-on-top: var(--accent-ink);
+    --dx-top-clip: polygon(0 0, 100% 0, 100% calc(100% - 4px), 0 100%);
+    --dx-button: var(--cream);
+    --dx-on-button: var(--ink);
+    --dx-button-hover: var(--cream-soft);
+    --dx-edge: transparent;
+    --dx-row: var(--black-soft-2);
+    --dx-row-hover: #4a3f3b;
+    --dx-field: var(--black);
+    --dx-field-line: transparent;
+    --dx-behind: rgb(10 8 7 / 0.72);
+    --dx-accent: var(--accent);
+    --dx-good: var(--good);
+    --dx-bad: #ff8477;
+    --dx-radius: 0px;
+    --dx-pic: 0px;
+    --dx-slant: 5px;
+    --dx-button-clip: var(--wonk);
+    --dx-font: var(--font-text);
+    --dx-head: 400 1.6rem/1.05 var(--font-display);
 }
 
 /* --- per-genre display faces (SIL OFL, self-hosted) --- */

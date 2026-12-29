@@ -16,7 +16,8 @@ the poster, the route and the season.
 
 ## Stack
 
-React 18 + Vite + TypeScript (strict), plain CSS, no runtime dependencies beyond React.
+React 18 + Vite + TypeScript (strict), plain CSS, no runtime dependencies beyond React and the
+dexo.games sign-in module, which is built in the Accounts project and copied into `src/account/`.
 Game state lives in `localStorage` (`slate:` namespace); saves are versioned and the whole
 engine is deterministic from a seed (mulberry32 threaded through `GameState`).
 
@@ -34,7 +35,11 @@ npm run sim       # play many studios and print the balance table
 - `src/engine/sim/`: simple computer players that run whole studios through the real rules.
   `balance.test.ts` checks that chasing only money or only art loses, and that mixing them wins.
 - `src/data/`: scenes, on-set moments, letters and taglines.
-- `src/state/`: saving, and the `useGame` hook.
+- `src/state/`: saving, and the `useGame` hook. The studio being run is always in the browser.
+  When someone is signed in, `persistence.ts` keeps their account in step: a different studio from
+  another device is offered on the title screen, and if the same one differs, the copy that is
+  further along wins.
+- `src/account/`: the account button and what gets synced. Don't edit the `dexo-*` files here.
 - `src/screens/`, `src/ui/`: the screens and the shared pieces they are built from.
 
 Deployed to GitHub Pages via `.github/workflows/deploy.yml` (CNAME: `slate.dexo.games`).

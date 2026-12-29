@@ -1,7 +1,8 @@
 import { useState } from "react";
+import { AccountButton } from "../account/AccountButton";
 import type { GameState, Mode } from "../engine/types";
 import { when } from "../lib/format";
-import { loadBest } from "../state/persistence";
+import { loadBest, type Other } from "../state/persistence";
 import { Button, Choice, Sheet } from "../ui/Parts";
 import { PosterArt } from "../ui/PosterArt";
 import { cx } from "../lib/cx";
@@ -13,7 +14,9 @@ const NAMES = ["Kestrel Pictures", "Big Lamp", "Sunday Films", "Second Take", "P
 /** posters it takes to fill the graphic: two rows of three, then four across once there are twelve */
 const WALL = { least: 6, four: 12, most: 16 };
 
-export function TitleScreen({ game, onContinue, onBegin }: { game: GameState | null; onContinue: () => void; onBegin: (name: string, mode: Mode) => void }) {
+export function TitleScreen({ game, others, onContinue, onOpen, onBegin }: {
+  game: GameState | null; others: Other[]; onContinue: () => void; onOpen: (seed: number) => void; onBegin: (name: string, mode: Mode) => void;
+}) {
   const [fresh, setFresh] = useState(false);
   const [help, setHelp] = useState(false);
   const [name, setName] = useState(() => NAMES[Math.floor(Math.random() * NAMES.length)]);
@@ -24,6 +27,7 @@ export function TitleScreen({ game, onContinue, onBegin }: { game: GameState | n
   const wall = posters.length >= WALL.least;
   return (
     <main className={cx("front", wall && "walled")}>
+      <AccountButton />
       {wall && (
         <div className="wall" aria-hidden>
           <div className={cx("wall-in", posters.length >= WALL.four && "wall-many")}>
@@ -47,6 +51,11 @@ export function TitleScreen({ game, onContinue, onBegin }: { game: GameState | n
                 <span>{game.studioName}<i>{going ? when(game.clock) : "Finished"}</i></span>
               </button>
             )}
+            {others.map((o) => (
+              <button key={o.seed} type="button" className="front-go front-other" onClick={() => onOpen(o.seed)}>
+                <span>{o.name}<i>{when(o.clock)}</i></span>
+              </button>
+            ))}
             <Button tone={going ? "plain" : "main"} big wide onClick={() => setFresh(true)}>New studio</Button>
             <Button tone="quiet" onClick={() => setHelp(true)}>How to play</Button>
           </div>

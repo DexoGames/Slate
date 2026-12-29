@@ -19,14 +19,14 @@ import "./app.css";
 type View = { at: "title" } | { at: "studio" } | { at: "find" } | { at: "film"; id: string };
 
 export function App() {
-  const { game, act, begin } = useGame();
   const [view, setView] = useState<View>({ at: "title" });
+  const { game, others, act, begin, open } = useGame(useCallback(() => setView({ at: "title" }), []));
   const go = useCallback((v: View) => { setView(v); window.scrollTo(0, 0); }, []);
   const stage = view.at === "film" ? game?.films.find((f) => f.id === view.id)?.stage : undefined;
   useEffect(() => { window.scrollTo(0, 0); }, [game?.screen, game?.premieres[0], stage]);
 
   if (!game || view.at === "title") {
-    return <TitleScreen game={game} onContinue={() => go({ at: "studio" })} onBegin={(name, mode) => { begin(name, mode); go({ at: "studio" }); }} />;
+    return <TitleScreen game={game} others={others} onContinue={() => go({ at: "studio" })} onOpen={(seed) => void open(seed).then((ok) => ok && go({ at: "studio" }))} onBegin={(name, mode) => { begin(name, mode); go({ at: "studio" }); }} />;
   }
   if (game.screen === "premiere") {
     const f = game.films.find((x) => x.id === game.premieres[0])!;
