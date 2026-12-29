@@ -160,7 +160,7 @@ export function Face({ name, mood = 0, x = 0, y = 0, s = 1, dim, halo }: { name:
 export function Portrait({ name, mood, size, className, label }: { name: string; mood?: Mood; size?: number; className?: string; label?: string }) {
   return (
     <span className={cx("portrait", className)} style={{ background: faceColour(name), ...(size ? { width: size, height: size } : {}) }} role="img" aria-label={label ?? name}>
-      <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMin slice" aria-hidden><Face name={name} mood={mood} /></svg>
+      <svg viewBox="0 -4 100 100" preserveAspectRatio="xMidYMin slice" aria-hidden><Face name={name} mood={mood} /></svg>
     </span>
   );
 }

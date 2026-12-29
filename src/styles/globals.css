@@ -50,6 +50,8 @@
 
     --wide: clamp(960px, 88vw, 1340px);
     --gutter: 16px;
+    /* the height of the window; smaller where a screen is zoomed */
+    --vh: 100dvh;
     --safe-b: env(safe-area-inset-bottom, 0px);
 }
 

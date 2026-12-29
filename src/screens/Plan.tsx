@@ -63,6 +63,7 @@ export function Plan({ g, f, act, back }: { g: GameState; f: Film; act: (a: Acti
 
       </div>
       <div className="desk-side">
+      <div className="side-rest">
       <div className="side-poster"><PosterArt film={f} /></div>
       <section>
         <h2>Budget {note && <span className="fact money" title="The bank will want a say"><span className="sr">The bank will want a say</span><IconBank size={16} /><IconWord size={14} /></span>}</h2>
@@ -79,6 +80,7 @@ export function Plan({ g, f, act, back }: { g: GameState; f: Film; act: (a: Acti
       </section>
 
       <button type="button" className="drop" onClick={() => { act({ type: "drop", filmId: f.id }); back(); }}>Give up on this film</button>
+      </div>
 
       <div className="dock">
         <div className="dock-in">

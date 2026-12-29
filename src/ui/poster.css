@@ -1,8 +1,9 @@
 .poster { container-type: inline-size; display: flex; flex-direction: column; aspect-ratio: 2 / 3; width: 100%; overflow: hidden; background: var(--g); color: var(--ink); clip-path: var(--wonk); }
-.poster-art { flex: 1; min-height: 0; display: flex; align-items: flex-end; justify-content: center; }
+.poster-art { position: relative; flex: 1; min-height: 0; display: flex; align-items: flex-end; justify-content: center; }
 .poster-art > svg { display: block; width: 100%; height: 100%; }
-.poster-kind { width: 60cqw; margin-block: auto; }
-.poster-kind svg { display: block; width: 100%; height: auto; }
+/* as big as it can be without running into the title */
+.poster-kind { position: absolute; inset: 5cqw 20cqw 0; }
+.poster-kind svg { display: block; width: 100%; height: 100%; }
 .poster-words { display: flex; flex-direction: column; gap: 1.5cqw; padding: 4cqw 7cqw 7cqw; }
 .poster .title { font-size: 13.5cqw; line-height: 1.04; }
 .poster .t-long { font-size: 10.5cqw; }
@@ -20,7 +21,8 @@
 .odd-1 .poster-art { overflow: hidden; }
 .odd-1 .odd { flex: none; width: 150cqw; margin: 0 -52cqw -34cqw 0; color: var(--ink); transform: rotate(-14deg); }
 .odd-1 .poster-words { background: var(--g); }
-.odd-2 .odd { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5cqw; width: 74cqw; color: var(--ink); }
+.odd-2 .odd { position: absolute; inset: 8cqw 13cqw 3cqw; display: grid; grid-template: repeat(4, minmax(0, 1fr)) / repeat(3, 1fr); gap: 5cqw; margin: 0; color: var(--ink); }
+.odd-2 .odd svg { height: 100%; }
 .odd-2 .odd svg:nth-child(8) { color: var(--g); transform: rotate(180deg); }
 .odd-3 { background: #3a2d2a; color: var(--cream); }
 .odd-3 .odd { width: 34cqw; margin: auto 7cqw 4cqw auto; color: var(--g); }
@@ -31,5 +33,5 @@
 .poster-lead .title, .poster-costar .title { color: var(--g); }
 
 .poster-marketing { background: var(--accent); color: var(--cream); }
-.poster-marketing .poster-kind { width: 88cqw; color: #ffd15c; }
+.poster-marketing .poster-kind { inset-inline: 6cqw; color: #ffd15c; }
 .poster-marketing .poster-tag { text-transform: uppercase; }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { carriedBy, choices, kept, performer, retakeTension, scenesOwed, takeOdds, takePower, tensionMax } from "../engine/film";
 import { canPay, overtimeCost, type Action } from "../engine/game";
 import { QUALITY_LABELS, T } from "../engine/tuning";
@@ -46,6 +46,9 @@ export function Shoot({ g, f, act }: { g: GameState; f: Film; act: (a: Action) =
   /** everyone on set gets crosser as it gets tense */
   const mood: Mood = f.tension === 0 ? 1 : f.tension < max / 2 ? 0 : f.tension < max - 1 ? -1 : -2;
   const idle = !f.moment && !f.rolling;
+  // on a phone the buttons come up over the cards, so bring the one you picked back into view
+  const hand = useRef<HTMLUListElement>(null);
+  useEffect(() => hand.current?.querySelector(".scene.on")?.scrollIntoView({ block: "nearest" }), [picked]);
 
   return (
     <main className="page-in shoot desk" style={genreColour(f.genre)}>
@@ -68,7 +71,7 @@ export function Shoot({ g, f, act }: { g: GameState; f: Film; act: (a: Action) =
                 <Button tone="main" big disabled={!canOver} onClick={overtime}><IconClap size={20} /> +{T.overtime.takes} for {money(overtimeCost(f))}</Button>
               </div>
             ) : (
-              <ul className="hand">
+              <ul className="hand" ref={hand}>
                 {f.table.map((id) => {
                   const s = f.script.scenes.find((x) => x.id === id)!;
                   return <SceneCard key={id} g={g} f={f} s={s} on={pick?.id === id} onPick={() => setPicked(pick?.id === id ? null : id)} />;
@@ -80,6 +83,7 @@ export function Shoot({ g, f, act }: { g: GameState; f: Film; act: (a: Action) =
       </div>
 
       <div className="desk-side">
+        <div className="side-rest">
         <div className="set-faces">
           {[f.director, f.lead, f.costar].map((p) => p && <Portrait key={p.id} name={p.name} mood={mood} />)}
         </div>
@@ -114,6 +118,7 @@ export function Shoot({ g, f, act }: { g: GameState; f: Film; act: (a: Action) =
             <b>Overtime</b> <span className="facts"><span className="fact good"><IconClap size={16} /><b>+{T.overtime.takes}</b></span><span className="fact bad"><b>−{money(overtimeCost(f))}</b></span><span className="fact bad"><IconFlame size={16} /><b>+1</b></span></span>
           </button>
         )}
+        </div>
         {idle && f.takesLeft > 0 && (pick ? (
           <div className="dock dock-shoot">
             <div className="dock-in">

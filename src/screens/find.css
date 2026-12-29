@@ -1,6 +1,8 @@
 .scripts { display: grid; gap: 14px; }
 .script { display: flex; flex-direction: column; padding: 0; border: 0; background: var(--cream); color: var(--ink); text-align: left; cursor: pointer; clip-path: var(--wonk-big); }
 .script-art { position: relative; display: grid; place-items: center; height: 150px; overflow: hidden; background: var(--g); }
+/* clear of the price in the corner */
+.script-art > svg { width: auto; height: 62%; margin-bottom: 26px; }
 .script-price { position: absolute; right: 0; bottom: 0; padding: 6px 14px 8px; background: var(--cream); font-family: var(--font-display); font-weight: 400; font-size: 1.5rem; line-height: 1; }
 .script-hot { position: absolute; left: 12px; top: 12px; display: grid; place-items: center; width: 36px; height: 36px; background: var(--accent); color: var(--accent-ink); clip-path: var(--wonk-small); }
 .script-body { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px 18px 18px; }
@@ -28,6 +30,9 @@
 .way { display: flex; align-items: center; gap: 16px; padding: 0 16px 0 0; border: 0; background: var(--black-soft); color: var(--bone); text-align: left; cursor: pointer; clip-path: var(--wonk-big); }
 .way > .way-art { display: grid; place-items: center; width: 74px; height: 96px; flex: none; background: var(--accent); color: var(--accent-ink); clip-path: none; }
 .way > .poster.way-art { display: flex; background: var(--g); width: 66px; aspect-ratio: auto; }
+.way-art .poster-tag, .way-art .poster-name { display: none; }
+.way-art .title { font-size: 15cqw; }
+.way-art .t-long { font-size: 12cqw; }
 .way > .poster-director.way-art { background: var(--cream); color: var(--ink); }
 .way b { display: block; margin-bottom: 4px; font-family: var(--font-display); font-weight: 400; font-size: 1.45rem; line-height: 1.05; letter-spacing: -0.02em; }
 .way small { font-size: 1rem; font-weight: 800; color: var(--bone-dim); }
@@ -64,7 +69,7 @@
 .pitch-line { margin-top: 20px; color: var(--bone-dim); line-height: 1.4; }
 @media (min-width: 960px) {
     .scripts { grid-template-columns: repeat(4, 1fr); }
-    .script-art { height: 170px; }
+    .script-art { height: calc(118px + var(--give) * 0.4); }
     .way b { font-size: 1.3rem; }
     .other-ways { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; margin-top: 24px; }
 }

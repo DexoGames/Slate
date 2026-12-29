@@ -25,7 +25,7 @@
 .script-full { display: none; }
 .plan h2 { display: flex; align-items: center; gap: 12px; }
 .plan .choice button, .choice:has(.row) button { padding-block: 12px; }
-.drop { display: block; margin: 34px auto 0; padding: 6px 12px; border: 0; background: none; color: var(--bone-faint); font-weight: 700; font-size: 0.92rem; cursor: pointer; }
+.drop { display: block; margin: 24px auto 0; padding: 6px 12px; border: 0; background: none; color: var(--bone-faint); font-weight: 700; font-size: 0.92rem; cursor: pointer; }
 .rewrite { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 10px; }
 .rewrite-left { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; }
 .rewrite-left > span { display: flex; gap: 10px; font-weight: 700; color: var(--bone-dim); }
@@ -91,12 +91,18 @@
 @media (min-width: 960px) {
     .crew { gap: 14px; }
     .crew-slot b { font-size: 1.6rem; }
-    .chem { top: 0; width: 46px; height: 46px; left: calc(66.66% + 2.3px); transform: translate(-50%, calc(var(--slot) / 2 - 23px)); }
+    /* the portraits give way so the whole script fits under them */
+    .crew { --face: clamp(120px, var(--room) - 384px - var(--give) * 0.48, var(--slot)); }
+    .crew-slot .portrait, .crew-blank { height: var(--face); aspect-ratio: auto; }
+    .crew-slot .portrait svg { width: auto; margin-inline: auto; }
+    .chem { top: 0; width: 46px; height: 46px; left: calc(66.66% + 2.3px); transform: translate(-50%, calc(var(--face) / 2 - 23px)); }
     .crew { --slot: calc((min(var(--wide), 100vw) - 2 * var(--gutter) - 26px - clamp(300px, 27vw, 360px) - 28px) / 3); }
-    .script-slot { padding: 22px 24px 23px; }
-    .script-slot { padding-block: 16px 17px; }
+    .script-slot { margin-top: calc(14px + var(--give) * 0.09); padding: calc(10px + var(--give) * 0.05) 24px calc(11px + var(--give) * 0.05); }
     .script-slot span { display: none; }
-    .script-full { display: grid; grid-template-columns: 1fr 1fr; gap: 0 34px; padding: 10px 24px 0; }
-    .plan .desk-side > section { margin-top: 24px; }
+    .script-full { display: grid; grid-template-columns: 1fr 1fr; gap: 0 34px; padding: calc(4px + var(--give) * 0.04) 24px 0; }
+    .script-full .scene-row { padding-block: calc(5px + var(--give) * 0.05); }
+    .plan .side-rest > section { margin-top: 24px; }
     .drop { margin-top: 18px; }
 }
+/* scene names run to two lines here, so the script needs more of the room */
+@media (min-width: 960px) and (max-width: 1150px) { .crew { --face: clamp(120px, var(--room) - 420px - var(--give) * 0.48, var(--slot)); } }

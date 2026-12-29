@@ -87,6 +87,7 @@ function Now({ g, act, open, find, tabs }: Props & { tabs: ReactNode }) {
         </section>
       </div>
       <div className="desk-side">
+        <div className="side-rest">
         <section className="goals">
           <Goal side="money" Icon={IconBank} label="Bank" now={money(g.yearProfit)} goal={money(t.profit)} part={g.yearProfit / t.profit} />
           <Goal side="art" Icon={IconArtists} label="Artists" now={`${g.yearCritics || 0}`} goal={`${t.critics}`} part={g.yearCritics / t.critics} />
@@ -119,6 +120,7 @@ function Now({ g, act, open, find, tabs }: Props & { tabs: ReactNode }) {
           </div>
         )}
         {g.news.length > 0 && <ul className="news">{g.news.slice(0, 3).map((n, i) => <li key={i} className={n.tone}>{n.text}</li>)}</ul>}
+        </div>
         <div className="dock">
           <div className="dock-in">
             <span className="dock-sum"><b>−{money(overhead(g))}</b></span>

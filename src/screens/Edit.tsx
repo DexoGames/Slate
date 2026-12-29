@@ -102,10 +102,12 @@ export function Edit({ g, f, act, back }: { g: GameState; f: Film; act: (a: Acti
       </div>
 
       <div className="desk-side">
+      <div className="side-rest">
       <div className="side-poster"><PosterArt film={f} /></div>
       <button type="button" className="preview" onClick={() => setWhy(true)} aria-label="See what makes these scores">
         <Duo crowd={s.crowd} critics={s.critics} blur={f.tested ? undefined : 8} />
       </button>
+      </div>
       <div className="dock">
         <div className="dock-in">
           {look ? (
@@ -160,12 +162,14 @@ function Cut({ g, f, act }: StepProps) {
             </li>
           );
         })}
+        {!f.tested && !noTest && (
+          <li className="strip-test">
+            <button type="button" className="test" disabled={!canPay(g, testCost(f))} onClick={() => act({ type: "test", filmId: f.id })}>
+              <IconCrowd size={34} /><span><b>Test it on people</b>See which scenes they like</span><strong>{money(testCost(f))}</strong>
+            </button>
+          </li>
+        )}
       </ul>
-      {!f.tested && !noTest && (
-        <button type="button" className="test" disabled={!canPay(g, testCost(f))} onClick={() => act({ type: "test", filmId: f.id })}>
-          <IconCrowd size={34} /><span><b>Test it on people</b>See which scenes they like</span><strong>{money(testCost(f))}</strong>
-        </button>
-      )}
       {held.map((d) => <Held key={d.personId + d.ask.id} g={g} f={f} d={d} act={act} />)}
     </>
   );

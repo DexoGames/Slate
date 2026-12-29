@@ -32,7 +32,7 @@ export function PosterArt({ film, as, sell, className }: { film: Film; as?: Post
         {id === "director" ? (
           <Odd kind={kind} n={n} />
         ) : star ? (
-          <svg viewBox="0 0 100 112" preserveAspectRatio="xMidYMax meet" aria-hidden><Face name={star.name} halo /></svg>
+          <svg viewBox="0 -4 100 116" preserveAspectRatio="xMidYMax meet" aria-hidden><Face name={star.name} halo /></svg>
         ) : id === "everyone" && film.lead ? (
           <svg viewBox="0 0 150 146" preserveAspectRatio="xMidYMax slice" aria-hidden>
             <Face name={film.director?.name ?? "x"} x={75} y={11} s={0.78} dim />

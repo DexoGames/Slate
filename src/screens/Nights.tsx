@@ -108,6 +108,7 @@ export function Year({ g, act }: { g: GameState; act: (a: Action) => void }) {
       </div>
       </div>
       <div className="desk-side">
+      <div className="side-rest">
       <Tug bank={g.bank} artists={g.artists} />
       <section>
         <h2>Studios</h2>
@@ -115,6 +116,7 @@ export function Year({ g, act }: { g: GameState; act: (a: Action) => void }) {
           {rows.map((x, i) => <li key={x.name} className={cx(x.you && "you")} style={{ ["--h" as string]: 118 - i * 15 }} title={x.name}><b>{i + 1}</b>{x.you && moved !== 0 && <Arrows v={moved} />}</li>)}
         </ol>
       </section>
+      </div>
       <div className="dock"><div className="dock-in"><span className="dock-note" /><Button tone="main" big onClick={() => act({ type: "next" })}>{g.over ? "See how it ends" : `Start year ${r.year + 2}`}</Button></div></div>
       </div>
     </main>
