@@ -197,6 +197,7 @@ html {
 
 body {
     font-family: var(--font-text);
+    font-synthesis-weight: none; /* browsers each fake a missing bold their own way */
     font-weight: 600;
     background: var(--black);
     color: var(--bone);
@@ -239,6 +240,7 @@ img {
 
 button {
     font-family: inherit;
+    font-size: 13.3333px; /* what Chrome and Firefox start from; Safari starts from 11px */
     color: inherit;
     /* kill the 300ms tap delay and the grey flash on mobile */
     touch-action: manipulation;
