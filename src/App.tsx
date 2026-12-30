@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { count } from "./account/dexo-count.js";
 import { canEdit, type Action } from "./engine/game";
 import type { Film, GameState } from "./engine/types";
 import { IconHelp, IconLeft } from "./icons";
@@ -12,7 +13,7 @@ import { Plan } from "./screens/Plan";
 import { Reel, Shoot } from "./screens/Shoot";
 import { Studio } from "./screens/Studio";
 import { TitleScreen } from "./screens/Title";
-import { useGame } from "./state/useGame";
+import { lengthOf, useGame } from "./state/useGame";
 import { Title, Tug, genreColour } from "./ui/Parts";
 import "./app.css";
 
@@ -26,7 +27,7 @@ export function App() {
   useEffect(() => { window.scrollTo(0, 0); }, [game?.screen, game?.premieres[0], stage]);
 
   if (!game || view.at === "title") {
-    return <TitleScreen game={game} others={others} onContinue={() => go({ at: "studio" })} onOpen={(seed) => void open(seed).then((ok) => ok && go({ at: "studio" }))} onBegin={(name, mode) => { begin(name, mode); go({ at: "studio" }); }} />;
+    return <TitleScreen game={game} others={others} onContinue={() => { if (game && !game.over) count("continue", "studio", lengthOf(game.mode)); go({ at: "studio" }); }} onOpen={(seed) => void open(seed).then((ok) => ok && go({ at: "studio" }))} onBegin={(name, mode) => { begin(name, mode); go({ at: "studio" }); }} />;
   }
   if (game.screen === "premiere") {
     const f = game.films.find((x) => x.id === game.premieres[0])!;
