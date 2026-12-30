@@ -11,7 +11,7 @@ const CSP =
   "style-src 'self' 'unsafe-inline'; " +
   "font-src 'self'; " +
   "img-src 'self' data:; " +
-  `connect-src 'self' ${accountsUrl};`;
+  `connect-src 'self' https://dexo.games ${accountsUrl};`;
 
 function injectCspOnBuild(): Plugin {
   return {
